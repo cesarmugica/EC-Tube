@@ -246,6 +246,22 @@
     .fxrows .warn { color: var(--warn); font-size: .8rem; width: 100%; }
     .fxrows button { padding: 4px 9px; }
     #fxPicker .modal-panel { width: min(760px, 100%); }
+    #voicePanel .modal-panel { width: min(720px, 100%); }
+    .vz-intro { margin: 0; }
+    .vz-box { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+    .vz-box h3 { margin: 0; font-size: .98rem; } .vz-box h3 .ed-help { font-weight: 400; }
+    .vz-box .row { margin-top: 0; }
+    .vz-rec { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    #vzRecBtn.on { background: var(--danger); }
+    .vz-time { font-variant-numeric: tabular-nums; font-size: 1.25rem; font-weight: 700; min-width: 76px; }
+    .vz-meter { flex: 1 1 160px; height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+    .vz-meter div { height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), var(--warn) 75%, var(--danger)); transition: width .06s linear; }
+    .vz-box audio { width: 100%; }
+    .vz-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 18px; }
+    .vz-sliders label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+    .vz-sliders input { flex: 1 1 auto; min-width: 0; } .vz-sliders output { width: 34px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+    .vz-save-preset input[type=text] { flex: 1 1 240px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); padding: 9px 12px; font: inherit; }
+    .vz-opts .field input[type=checkbox] { accent-color: var(--accent); }
     #anPicker .modal-panel { width: min(900px, 100%); }
     #bankBar { margin-top: 8px; } #bankBar .btns { display: flex; gap: 8px; }
     .an-stage { position: relative; width: 100%; max-width: 760px; margin: 0 auto; background: #000; border-radius: 10px; overflow: hidden; user-select: none; touch-action: none; }
@@ -689,7 +705,64 @@
           <div class="fx-grid" id="fxGrid"></div>
           <div class="modal-actions">
             <span class="grow" id="fxNote">▶ para probar, ➕ para ponerlo en la edición. Los sonidos de fábrica son libres de uso (CC0). Los que tú agregues son tu responsabilidad (derechos de autor).</span>
+            <button class="secondary" type="button" id="fxRec">🎙 Grabar voz…</button>
             <button class="secondary" type="button" id="fxMine">📂 Agregar mis sonidos…</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="voicePanel" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="vzTitle">
+      <div class="modal-panel">
+        <header><h2 id="vzTitle">🎙 Grabar voz</h2><button class="secondary" type="button" id="vzClose">Cerrar</button></header>
+        <div class="modal-body">
+          <p class="ed-help vz-intro">Graba una narración o una voz con el micrófono, ponle un efecto si quieres y guárdala en ⭐ Mis sonidos para ponerla encima de tu edición.</p>
+          <div class="vz-box">
+            <h3>1. Grabar</h3>
+            <div class="vz-rec">
+              <button type="button" id="vzRecBtn">⏺ Grabar</button>
+              <span class="vz-time" id="vzTime">0:00.0</span>
+              <div class="vz-meter" aria-hidden="true"><div id="vzLevel"></div></div>
+            </div>
+            <div class="row vz-opts">
+              <label class="field">Micrófono <select id="vzMic"><option value="">Predeterminado</option></select></label>
+              <label class="field"><input type="checkbox" id="vzNoise" checked> Reducir ruido de fondo</label>
+              <button class="link" type="button" id="vzPick">📂 o usa un audio de tu PC…</button>
+            </div>
+            <div id="vzTake" hidden><p class="ed-help" id="vzTakeInfo"></p><audio id="vzOrig" controls preload="auto"></audio></div>
+          </div>
+          <div class="vz-box" id="vzFxBox">
+            <h3>2. Efecto de voz <span class="ed-help">(opcional)</span></h3>
+            <div class="row vz-opts">
+              <label class="field">Ajuste <select id="vzPreset"></select></label>
+              <button class="secondary" type="button" id="vzPresetDel" hidden title="Borrar este ajuste">🗑</button>
+            </div>
+            <div class="vz-sliders">
+              <label>Tono <input type="range" id="vzPitch" min="-12" max="12" step="0.5" value="0"> <output id="vzPitchV">0</output></label>
+              <label>Graves <input type="range" id="vzBass" min="-12" max="12" step="1" value="0"> <output id="vzBassV">0</output></label>
+              <label>Agudos <input type="range" id="vzTreble" min="-12" max="12" step="1" value="0"> <output id="vzTrebleV">0</output></label>
+              <label>Eco <input type="range" id="vzEcho" min="0" max="100" step="5" value="0"> <output id="vzEchoV">0</output></label>
+            </div>
+            <div class="row vz-opts">
+              <label class="field"><input type="checkbox" id="vzRadio"> Radio / teléfono</label>
+              <label class="field"><input type="checkbox" id="vzEven"> Volumen parejo</label>
+            </div>
+            <div class="row vz-opts">
+              <button class="secondary" type="button" id="vzPreview" disabled>🎧 Escuchar con efecto</button>
+              <audio id="vzPrev" controls preload="auto" hidden></audio>
+            </div>
+            <div class="row vz-opts vz-save-preset">
+              <input type="text" id="vzPresetName" maxlength="40" placeholder="Nombre del ajuste (por ejemplo, «Narrador»)" aria-label="Nombre del ajuste">
+              <button class="secondary" type="button" id="vzPresetSave">💾 Guardar ajuste</button>
+            </div>
+          </div>
+          <div class="vz-box">
+            <h3>3. Guardar</h3>
+            <div class="row vz-opts vz-save-preset">
+              <input type="text" id="vzName" maxlength="80" placeholder="Nombre de la grabación" aria-label="Nombre de la grabación">
+              <button type="button" id="vzSave" disabled>✔ Guardar en ⭐ Mis sonidos</button>
+            </div>
+            <p class="ed-help" id="vzNote">Se guarda en ⭐ Mis sonidos y, además, una copia WAV en la carpeta de editados de música (Grabaciones).</p>
           </div>
         </div>
       </div>
@@ -1422,6 +1495,65 @@
       "✨ Efectos": "✨ Effects",
       "▶ para probar, ➕ para ponerlo en la edición. Los sonidos de fábrica son libres de uso (CC0). Los que tú agregues son tu responsabilidad (derechos de autor).": "▶ to try it, ➕ to put it in the edit. The built-in sounds are free to use (CC0). The ones you add are your responsibility (copyright).",
       "📂 Agregar mis sonidos…": "📂 Add my sounds…",
+      "🎙 Grabar voz…": "🎙 Record voice…",
+      "🎙 Grabar voz": "🎙 Record voice",
+      "Graba una narración o una voz con el micrófono, ponle un efecto si quieres y guárdala en ⭐ Mis sonidos para ponerla encima de tu edición.": "Record a narration or a voice with the microphone, add an effect if you like and save it in ⭐ My sounds to put it on top of your edit.",
+      "1. Grabar": "1. Record",
+      "2. Efecto de voz": "2. Voice effect",
+      "(opcional)": "(optional)",
+      "3. Guardar": "3. Save",
+      "⏺ Grabar": "⏺ Record",
+      "⏹ Detener": "⏹ Stop",
+      "⏺ Grabar otra vez": "⏺ Record again",
+      "Micrófono": "Microphone",
+      "Predeterminado": "Default",
+      "Reducir ruido de fondo": "Reduce background noise",
+      "📂 o usa un audio de tu PC…": "📂 or use an audio from your PC…",
+      "Ajuste": "Preset",
+      "Borrar este ajuste": "Delete this preset",
+      "Tono": "Pitch",
+      "Graves": "Bass",
+      "Agudos": "Treble",
+      "Eco": "Echo",
+      "Radio / teléfono": "Radio / phone",
+      "Volumen parejo": "Even volume",
+      "🎧 Escuchar con efecto": "🎧 Listen with effect",
+      "Nombre del ajuste (por ejemplo, «Narrador»)": "Preset name (for example, “Narrator”)",
+      "Nombre del ajuste": "Preset name",
+      "💾 Guardar ajuste": "💾 Save preset",
+      "Nombre de la grabación": "Recording name",
+      "✔ Guardar en ⭐ Mis sonidos": "✔ Save to ⭐ My sounds",
+      "Se guarda en ⭐ Mis sonidos y, además, una copia WAV en la carpeta de editados de música (Grabaciones).": "It is saved in ⭐ My sounds, plus a WAV copy in the edited music folder (Recordings).",
+      "Personalizado": "Custom",
+      "Mis ajustes": "My presets",
+      "De fábrica": "Built-in",
+      "Grabación": "Recording",
+      "Toma lista: {0}. Escúchala; si no te gustó, graba otra vez.": "Take ready: {0}. Listen to it; if you don't like it, record again.",
+      "Subiendo la grabación…": "Uploading the recording…",
+      "Elige el audio en la ventana que se abrió…": "Choose the audio in the window that opened…",
+      "Poniendo el efecto…": "Applying the effect…",
+      "Guardando…": "Saving…",
+      "EC-Tube no tiene permiso para usar el micrófono. Permítelo en el aviso de la ventana (o en la configuración de privacidad de Windows) y vuelve a intentar.": "EC-Tube is not allowed to use the microphone. Allow it in the window prompt (or in the Windows privacy settings) and try again.",
+      "No se encontró un micrófono. Conéctalo y vuelve a intentar.": "No microphone was found. Connect it and try again.",
+      "No se pudo usar el micrófono.": "The microphone could not be used.",
+      "Se llegó al máximo de 10 minutos.": "The 10-minute maximum was reached.",
+      "¿Descartar la grabación que no guardaste?": "Discard the recording you did not save?",
+      "✅ «{0}» quedó en ⭐ Mis sonidos.": "✅ “{0}” is in ⭐ My sounds.",
+      "Ver la copia WAV": "See the WAV copy",
+      "➕ Ponerla en la edición": "➕ Put it in the edit",
+      "Ajuste «{0}» guardado.": "Preset “{0}” saved.",
+      "¿Borrar el ajuste «{0}»?": "Delete the preset “{0}”?",
+      "La grabación llegó vacía.": "The recording arrived empty.",
+      "La grabación es demasiado grande.": "The recording is too big.",
+      "La grabación dura más de 10 minutos.": "The recording is longer than 10 minutes.",
+      "La grabación ya no está. Graba otra vez.": "The recording is gone. Record again.",
+      "No se pudo leer el audio.": "The audio could not be read.",
+      "Ese archivo no tiene audio.": "That file has no audio.",
+      "No se pudo poner el efecto de voz.": "The voice effect could not be applied.",
+      "No se pudo guardar la grabación.": "The recording could not be saved.",
+      "Ponle un nombre al ajuste.": "Give the preset a name.",
+      "Tienes demasiados ajustes guardados (máximo 100).": "You have too many saved presets (maximum 100).",
+      "No se pudo guardar el ajuste.": "The preset could not be saved.",
       "Probar": "Try",
       "Quitar de Mis sonidos": "Remove from My sounds",
       "Poner en la edición": "Put in the edit",
@@ -2842,6 +2974,197 @@
         h.hidden = !(T > 0 && rel >= 0 && rel <= T); if (!h.hidden) h.style.left = rel / T * 100 + '%';
       },
     };
+    // ---------- 🎙 Grabar voz: micrófono → toma → efecto de voz (opcional) → «⭐ Mis sonidos» ----------
+    const Voz = {
+      rec: null, stream: null, chunks: [], ctx: null, raf: 0, t0: 0, timer: 0, take: null, saved: false,
+      lib: {builtin: [], mine: []}, fromPicker: false, MAX: 600,
+      SLIDERS: [['pitch', '#vzPitch'], ['bass', '#vzBass'], ['treble', '#vzTreble'], ['echo', '#vzEcho']],
+      async open() {
+        this.fromPicker = !$('#fxPicker').hidden; Fx.close();
+        $('#voicePanel').hidden = false; this.note(''); this.saved = false;
+        if (!$('#vzName').value) $('#vzName').value = this.defaultName();
+        try { const d = await api('/api/voice'); this.lib = {builtin: d.builtin, mine: d.mine}; } catch (_) {}
+        this.renderPresets('none'); this.renderTake(); $('#vzRecBtn').focus();
+      },
+      async close() {
+        if (this.rec) { this.discard = true; this.rec.stop(); }
+        if (this.take && !this.saved && !await ask(t('¿Descartar la grabación que no guardaste?'))) return;
+        this.stopMeter(); $('#vzOrig').pause(); $('#vzPrev').pause();
+        $('#voicePanel').hidden = true; this.take = null; $('#vzName').value = '';
+        if (this.fromPicker) { await Fx.load(true).catch(() => {}); Fx.tab = this.saved ? 'mine' : Fx.tab; Fx.open(Fx.target); }
+      },
+      defaultName() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${t('Grabación')} ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}`; },
+      note(text, html = false) { if (html) $('#vzNote').innerHTML = text; else $('#vzNote').textContent = text || t('Se guarda en ⭐ Mis sonidos y, además, una copia WAV en la carpeta de editados de música (Grabaciones).'); },
+      fx() {
+        const fx = {}; for (const [k, sel] of this.SLIDERS) fx[k] = +$(sel).value;
+        fx.radio = $('#vzRadio').checked; fx.even = $('#vzEven').checked; return fx;
+      },
+      setFx(fx) {
+        for (const [k, sel] of this.SLIDERS) $(sel).value = fx[k] || 0;
+        $('#vzRadio').checked = !!fx.radio; $('#vzEven').checked = !!fx.even; this.showValues();
+      },
+      showValues() {
+        $('#vzPitchV').textContent = (+$('#vzPitch').value > 0 ? '+' : '') + $('#vzPitch').value;
+        $('#vzBassV').textContent = (+$('#vzBass').value > 0 ? '+' : '') + $('#vzBass').value;
+        $('#vzTrebleV').textContent = (+$('#vzTreble').value > 0 ? '+' : '') + $('#vzTreble').value;
+        $('#vzEchoV').textContent = $('#vzEcho').value + '%';
+      },
+      renderPresets(selected) {
+        const nm = x => typeof x.name === 'string' ? x.name : (x.name[LANG] || x.name.es);
+        $('#vzPreset').innerHTML = `<option value="custom">${t('Personalizado')}</option>`
+          + `<optgroup label="${esc(t('De fábrica'))}">${this.lib.builtin.map(x => `<option value="b:${esc(x.id)}">${esc(nm(x))}</option>`).join('')}</optgroup>`
+          + (this.lib.mine.length ? `<optgroup label="${esc(t('Mis ajustes'))}">${this.lib.mine.map(x => `<option value="m:${esc(x.name)}">⭐ ${esc(x.name)}</option>`).join('')}</optgroup>` : '');
+        const want = selected === 'none' ? 'b:none' : selected;
+        if ([...$('#vzPreset').options].some(o => o.value === want)) $('#vzPreset').value = want;
+        this.applyPreset();
+      },
+      applyPreset() {
+        const v = $('#vzPreset').value, kind = v.slice(0, 2), key = v.slice(2);
+        const x = kind === 'b:' ? this.lib.builtin.find(p => p.id === key) : kind === 'm:' ? this.lib.mine.find(p => p.name === key) : null;
+        if (x) this.setFx(x.fx);
+        $('#vzPresetDel').hidden = kind !== 'm:';
+        if (kind === 'm:') $('#vzPresetName').value = key;
+        this.fxChanged(false);
+      },
+      fxChanged(byHand = true) {
+        if (byHand) $('#vzPreset').value = 'custom', $('#vzPresetDel').hidden = true;
+        this.showValues(); $('#vzPrev').pause(); $('#vzPrev').hidden = true;
+      },
+      renderTake() {
+        const has = !!this.take;
+        $('#vzTake').hidden = !has; $('#vzPreview').disabled = !has || !!this.rec; $('#vzSave').disabled = !has || !!this.rec;
+        if (has) $('#vzTakeInfo').textContent = tf('Toma lista: {0}. Escúchala; si no te gustó, graba otra vez.', fmt2(this.take.seconds));
+        $('#vzRecBtn').textContent = this.rec ? t('⏹ Detener') : t(has ? '⏺ Grabar otra vez' : '⏺ Grabar');
+        $('#vzRecBtn').classList.toggle('on', !!this.rec);
+      },
+      async listMics() {
+        try {
+          const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
+          const cur = $('#vzMic').value;
+          $('#vzMic').innerHTML = `<option value="">${t('Predeterminado')}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || `${t('Micrófono')} ${i + 1}`)}</option>`).join('');
+          $('#vzMic').value = devs.some(d => d.deviceId === cur) ? cur : '';
+        } catch (_) {}
+      },
+      async toggle() { if (this.rec) this.rec.stop(); else await this.start(); },
+      async start() {
+        Fx.stop(); $('#vzOrig').pause(); $('#vzPrev').pause();
+        const audio = {echoCancellation: false, autoGainControl: false, noiseSuppression: $('#vzNoise').checked};
+        if ($('#vzMic').value) audio.deviceId = {exact: $('#vzMic').value};
+        try { this.ctx = new AudioContext(); } catch (_) { this.ctx = null; }  // con el clic, para que el medidor no quede en pausa
+        try { this.stream = await navigator.mediaDevices.getUserMedia({audio}); }
+        catch (error) {
+          this.ctx?.close().catch(() => {}); this.ctx = null;
+          this.note(t(error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
+            ? 'EC-Tube no tiene permiso para usar el micrófono. Permítelo en el aviso de la ventana (o en la configuración de privacidad de Windows) y vuelve a intentar.'
+            : error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError' ? 'No se encontró un micrófono. Conéctalo y vuelve a intentar.' : 'No se pudo usar el micrófono.'));
+          return;
+        }
+        this.listMics();
+        const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => window.MediaRecorder?.isTypeSupported?.(x)) || '';
+        this.rec = new MediaRecorder(this.stream, type ? {mimeType: type, audioBitsPerSecond: 160000} : undefined);
+        this.chunks = []; this.discard = false;
+        this.rec.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data); };
+        this.rec.onstop = () => this.finish();
+        this.rec.start(250); this.t0 = performance.now(); this.note('');
+        this.startMeter(); this.renderTake();
+      },
+      startMeter() {
+        try {
+          this.ctx = this.ctx || new AudioContext(); this.ctx.resume?.().catch(() => {});
+          const an = this.ctx.createAnalyser(); an.fftSize = 1024;
+          this.ctx.createMediaStreamSource(this.stream).connect(an);
+          const buf = new Float32Array(an.fftSize);
+          const tick = () => {
+            if (!this.rec) return;
+            an.getFloatTimeDomainData(buf); let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v));
+            $('#vzLevel').style.width = Math.min(100, Math.round(Math.sqrt(peak) * 100)) + '%';
+            const secs = (performance.now() - this.t0) / 1000; $('#vzTime').textContent = fmt2(secs);
+            if (secs >= this.MAX) { this.note(t('Se llegó al máximo de 10 minutos.')); this.rec.stop(); return; }
+            this.raf = requestAnimationFrame(tick);
+          };
+          this.raf = requestAnimationFrame(tick);
+        } catch (_) {}
+      },
+      stopMeter() {
+        cancelAnimationFrame(this.raf); $('#vzLevel').style.width = '0';
+        this.ctx?.close().catch(() => {}); this.ctx = null;
+        this.stream?.getTracks().forEach(tr => tr.stop()); this.stream = null;
+      },
+      async finish() {
+        const blob = new Blob(this.chunks, {type: this.rec?.mimeType || 'audio/webm'});
+        this.rec = null; this.stopMeter(); this.renderTake();
+        if (this.discard) { this.discard = false; return; }
+        if (!blob.size) { this.note(t('La grabación llegó vacía.')); return; }
+        this.note(t('Subiendo la grabación…')); $('#vzRecBtn').disabled = true;
+        try {
+          const r = await fetch('/api/voice/upload', {method: 'POST', headers: {'Content-Type': 'application/octet-stream', 'X-EC-Tube': 'voice'}, body: blob});
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || d.ok === false) throw new Error(t(d.error || 'Algo falló. Intenta de nuevo.'));
+          this.useTake(d);
+        } catch (error) { this.note(t(error.message)); }
+        finally { $('#vzRecBtn').disabled = false; }
+      },
+      useTake(d) {
+        this.take = d; this.saved = false; $('#vzOrig').src = d.url; $('#vzPrev').hidden = true;
+        $('#vzTime').textContent = fmt2(d.seconds); if (d.name) $('#vzName').value = d.name;
+        this.note(''); this.renderTake();
+      },
+      async pick() {
+        if (this.rec) return;
+        this.note(t('Elige el audio en la ventana que se abrió…'));
+        try { const d = await api('/api/voice/pick', {}); if (d.take) this.useTake(d); else this.note(''); }
+        catch (error) { this.note(t(error.message)); }
+      },
+      async preview() {
+        if (!this.take) return;
+        const b = $('#vzPreview'); b.disabled = true; this.note(t('Poniendo el efecto…'));
+        try {
+          const d = await api('/api/voice/preview', {take: this.take.take, fx: this.fx()});
+          $('#vzOrig').pause(); const a = $('#vzPrev'); a.hidden = false; a.src = d.url; a.play().catch(() => {}); this.note('');
+        } catch (error) { this.note(t(error.message)); }
+        finally { b.disabled = !this.take; }
+      },
+      async savePreset() {
+        const name = $('#vzPresetName').value.trim();
+        try {
+          const d = await api('/api/voice/presets/save', {name, fx: this.fx()}); this.lib = {builtin: d.builtin, mine: d.mine};
+          this.renderPresets('m:' + name); this.note(tf('Ajuste «{0}» guardado.', name));
+        } catch (error) { this.note(t(error.message)); }
+      },
+      async delPreset() {
+        const name = $('#vzPreset').value.slice(2); if (!name || !await ask(tf('¿Borrar el ajuste «{0}»?', name))) return;
+        try { const d = await api('/api/voice/presets/remove', {name}); this.lib = {builtin: d.builtin, mine: d.mine}; this.renderPresets('none'); $('#vzPresetName').value = ''; }
+        catch (error) { this.note(t(error.message)); }
+      },
+      async save() {
+        if (!this.take) return;
+        const b = $('#vzSave'); b.disabled = true; this.note(t('Guardando…'));
+        try {
+          const d = await api('/api/voice/save', {take: this.take.take, fx: this.fx(), name: $('#vzName').value.trim() || this.defaultName()});
+          Fx.lib = {bank: d.bank, mine: d.mine}; this.saved = true; this.lastSaved = d.saved;
+          this.note(`${esc(tf('✅ «{0}» quedó en ⭐ Mis sonidos.', d.saved.name))} · <button class="link" type="button" id="vzReveal">${t('Ver la copia WAV')}</button>`
+            + (Edit.frags.length ? ` · <button class="link" type="button" id="vzUse">${t('➕ Ponerla en la edición')}</button>` : ''), true);
+          $('#vzReveal').onclick = () => api('/api/file/reveal', {token: d.saved.wav_token}).catch(() => {});
+          if ($('#vzUse')) $('#vzUse').onclick = () => { $('#voicePanel').hidden = true; this.take = null; $('#vzName').value = ''; Fx.add(d.saved.id); };
+        } catch (error) { this.note(t(error.message)); }
+        finally { b.disabled = !this.take; }
+      },
+    };
+    $('#fxRec').addEventListener('click', () => Voz.open());
+    $('#vzClose').addEventListener('click', () => Voz.close());
+    $('#voicePanel').addEventListener('click', event => { if (event.target === $('#voicePanel') && !Voz.rec) Voz.close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#voicePanel').hidden && !Voz.rec) Voz.close(); });
+    $('#vzRecBtn').addEventListener('click', () => Voz.toggle());
+    $('#vzPick').addEventListener('click', () => Voz.pick());
+    $('#vzPreset').addEventListener('change', () => Voz.applyPreset());
+    $('#vzPresetDel').addEventListener('click', () => Voz.delPreset());
+    $('#vzPresetSave').addEventListener('click', () => Voz.savePreset());
+    for (const sel of ['#vzPitch', '#vzBass', '#vzTreble', '#vzEcho', '#vzRadio', '#vzEven']) $(sel).addEventListener('input', () => Voz.fxChanged());
+    $('#vzPreview').addEventListener('click', () => Voz.preview());
+    $('#vzSave').addEventListener('click', () => Voz.save());
+    $('#vzOrig').addEventListener('play', () => $('#vzPrev').pause());
+    $('#vzPrev').addEventListener('play', () => $('#vzOrig').pause());
+
     $('#fxClose').addEventListener('click', () => Fx.close());
     $('#fxPicker').addEventListener('click', event => { if (event.target === $('#fxPicker')) Fx.close(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('#fxPicker').hidden) Fx.close(); });
