@@ -77,6 +77,7 @@ Invoke-Checked $python ($pythonArgs + @(
   '--hidden-import', 'ectube_overlay',
   '--hidden-import', 'ectube_subs',
   '--hidden-import', 'ectube_asr',
+  '--hidden-import', 'ectube_voice',
   '--collect-all', 'onnxruntime',
   '--collect-all', 'faster_whisper',
   '--collect-all', 'ctranslate2',

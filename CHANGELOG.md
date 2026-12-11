@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 5.8.0 — 🎙 Grabar voz
+- En **🔊 Agregar sonido** hay un botón nuevo, **«🎙 Grabar voz…»**: grabas una narración (o cualquier voz) con el micrófono, la escuchas y la guardas en **⭐ Mis sonidos** para ponerla encima de tu edición como cualquier otro sonido. Si no te gustó, **⏺ Grabar otra vez**.
+- Eliges el **micrófono**, ves el **nivel** mientras grabas y puedes **reducir el ruido de fondo**. Máximo 10 minutos por toma. También puedes usar **un audio de tu PC** (por ejemplo, grabado en otro programa).
+- **Efectos de voz** (opcionales): **tono** más agudo o más grave sin cambiar la velocidad, **graves**, **agudos**, **eco**, **radio / teléfono** y **volumen parejo**. Trae ajustes listos (Más aguda, Muy aguda (caricatura), Más grave, Muy grave (gigante), Radio / teléfono, Eco, Narrador) y puedes **guardar tus propios ajustes con nombre** (💾) para usarlos siempre igual. **🎧 Escuchar con efecto** antes de guardar.
+- Además de quedar en ⭐ Mis sonidos, cada grabación deja una **copia WAV** en la carpeta de editados de música, en **Grabaciones** (por si la quieres usar en otro programa).
+
 ## 5.7.2
 - **Lo que ves en la onda es lo que oyes**: el ▶ del reproductor de la edición final toca lo marcado **con la entrada / salida suave** (en video, también se oscurece). Igual «✔ Aplicar efecto» y «🎧 Escuchar edición final», ya sin esperar a que se arme otra versión.
 - «▶ Escuchar fragmento» toca lo marcado sin efectos y «▶ Escuchar todo» la unión completa.

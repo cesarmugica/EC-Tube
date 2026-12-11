@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "5.7.2"
+APP_VERSION = "5.8.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -901,6 +901,45 @@ def effects_remove(effect_id: str) -> None:
         index = [x for x in _fx_index() if x.get("file") != path.name]
         (FX_MINE / "lista.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
         path.unlink()
+
+
+# ---------- 🎙 Grabar voz y efectos de voz (lo grabado va a «Mis sonidos») ----------
+from ectube_voice import MAX_UPLOAD as VOICE_MAX_UPLOAD, Voice, safe_name  # noqa: E402
+
+
+def _run_quiet(args: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          creationflags=_no_window_flags())
+
+
+VOICE = Voice(HOME, FFMPEG, _run_quiet, probe)
+
+
+def voice_save(take: str, fx: object, name: str) -> dict:
+    """Guardar la toma con su efecto: MP3 en «Mis sonidos» y una copia WAV en la carpeta de editados de música."""
+    english = current_language() == "en"
+    stem = safe_name(name, "Recording" if english else "Grabación")
+    FX_MINE.mkdir(parents=True, exist_ok=True)
+    with FX_LOCK:
+        mp3 = next(FX_MINE / f"{stem}{'' if n == 1 else f' {n}'}.mp3" for n in range(1, 10000)
+                   if not (FX_MINE / f"{stem}{'' if n == 1 else f' {n}'}.mp3").exists())
+        mp3.touch()
+    try:
+        VOICE.render(take, fx, mp3, "mp3")
+    except RuntimeError:
+        with contextlib.suppress(OSError):
+            mp3.unlink()
+        raise
+    with FX_LOCK:
+        index = _fx_index()
+        index.append({"file": mp3.name, "name": mp3.stem, "seconds": round(probe(mp3)["duration"], 2)})
+        (FX_MINE / "lista.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    folder = Path(CONFIG["audio_edited_folder"]) / ("Recordings" if english else "Grabaciones")
+    folder.mkdir(parents=True, exist_ok=True)
+    wav = next(folder / f"{mp3.stem}{'' if n == 1 else f' {n}'}.wav" for n in range(1, 10000)
+               if not (folder / f"{mp3.stem}{'' if n == 1 else f' {n}'}.wav").exists())
+    VOICE.render(take, fx, wav, "wav")
+    return {"id": "m/" + mp3.name, "name": mp3.stem, "wav": str(wav), "wav_token": MEDIA.token_for(wav)}
 
 
 # ---------- Animaciones encima del video (banco de EC-Tok, cintillos y las tuyas) ----------
@@ -2629,6 +2668,17 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(origin)
         return (parts.hostname or "").lower() in LOCAL_HOSTS and parts.port == self.port
 
+    def _same_origin_upload(self) -> bool:
+        """La grabación llega como audio (no JSON). Un encabezado propio obliga al navegador a pedir permiso
+        antes de mandarla desde otro sitio, igual que el JSON en las demás solicitudes."""
+        if self.headers.get("X-EC-Tube") != "voice":
+            return False
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        parts = urlsplit(origin)
+        return (parts.hostname or "").lower() in LOCAL_HOSTS and parts.port == self.port
+
     # ---------- respuestas ----------
     def send_json(self, data: object, status: int = 200) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -2652,6 +2702,17 @@ class Handler(BaseHTTPRequestHandler):
                              "script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
+
+    def _voice_upload(self) -> None:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > VOICE_MAX_UPLOAD:
+            self.send_json({"ok": False, "error": "La grabación es demasiado grande." if length else "La grabación llegó vacía."}, 400)
+            return
+        data = self.rfile.read(length)
+        try:
+            self.send_json({"ok": True, **VOICE.new_take(data)})
+        except RuntimeError as exc:
+            self.send_json({"ok": False, "error": str(exc)}, 400)
 
     def read_json(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
@@ -2759,6 +2820,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         elif path == "/api/effects":
             self.send_json({"ok": True, **effects_public()})
+        elif path == "/api/voice":
+            self.send_json({"ok": True, **VOICE.public()})
+        elif path.startswith("/voz/"):
+            target = VOICE.file_path(unquote(path.rsplit("/", 1)[-1]))
+            if target:
+                self.send_file(target)
+            else:
+                self.send_error(404)
         elif path.startswith(("/efectos/", "/mis-efectos/")):
             fx = effect_path(("b/" if path.startswith("/efectos/") else "m/") + unquote(path.rsplit("/", 1)[-1]))
             if fx:
@@ -2776,6 +2845,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- POST ----------
     def do_POST(self) -> None:  # noqa: N802
+        if urlsplit(self.path).path == "/api/voice/upload":
+            if self._local_request() and self._same_origin_upload():
+                self._voice_upload()
+            else:
+                self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
+            return
         if not self._local_request() or not self._same_origin_post():
             self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
             return
@@ -2843,6 +2918,31 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True, **result, **effects_public()})
             except RuntimeError as exc:
                 self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/voice/pick":
+            chosen = pick_files(str(Path.home() / "Music" if (Path.home() / "Music").is_dir() else Path.home()),
+                                ("Choose an audio (or a video) with your voice", "Elige un audio (o un video) con tu voz"))
+            try:
+                self.send_json({"ok": True, **(VOICE.take_from_file(Path(chosen[0])) if chosen else {"take": ""})})
+            except RuntimeError as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/voice/preview":
+            try:
+                self.send_json({"ok": True, **VOICE.preview(str(data.get("take") or ""), data.get("fx"))})
+            except RuntimeError as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/voice/save":
+            try:
+                saved = voice_save(str(data.get("take") or ""), data.get("fx"), str(data.get("name") or ""))
+                self.send_json({"ok": True, "saved": saved, **effects_public()})
+            except (RuntimeError, OSError) as exc:
+                self.send_json({"ok": False, "error": str(exc) if isinstance(exc, RuntimeError) else "No se pudo guardar la grabación."}, 400)
+        elif path in ("/api/voice/presets/save", "/api/voice/presets/remove"):
+            try:
+                result = (VOICE.save_preset(str(data.get("name") or ""), data.get("fx")) if path.endswith("save")
+                          else VOICE.remove_preset(str(data.get("name") or "")))
+                self.send_json({"ok": True, **result})
+            except (ValueError, OSError) as exc:
+                self.send_json({"ok": False, "error": str(exc) if isinstance(exc, ValueError) else "No se pudo guardar el ajuste."}, 400)
         elif path == "/api/effects/remove":
             try:
                 effects_remove(str(data.get("id") or ""))
@@ -3504,6 +3604,7 @@ def main() -> int:
     reload_scenes()
     threading.Thread(target=bank_check, daemon=True).start()
     threading.Thread(target=clean_compat, daemon=True).start()
+    threading.Thread(target=VOICE.clean, daemon=True).start()
     if not args.stay:
         threading.Thread(target=_idle_watch, args=(server,), daemon=True).start()
     if not args.no_browser:
