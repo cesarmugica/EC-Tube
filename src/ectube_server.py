@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "5.8.0"
+APP_VERSION = "5.9.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -1779,7 +1779,10 @@ def _clean_player(data: object) -> dict:
     volume = data.get("volume", 0.8)
     return {"volume": float(min(1.0, max(0.0, volume))) if isinstance(volume, (int, float)) else 0.8,
             "shuffle": bool(data.get("shuffle")),
-            "repeat": data.get("repeat") if data.get("repeat") in ("off", "all", "one") else "all"}
+            "repeat": data.get("repeat") if data.get("repeat") in ("off", "all", "one") else "all",
+            "single": bool(data.get("single")),  # 5.9.0: al terminar una canción, no tocar la siguiente
+            "gap_on": bool(data.get("gap_on")),  # 5.9.0: silencio entre canciones…
+            "gap": int(min(30, max(1, gap))) if isinstance((gap := data.get("gap", 3)), (int, float)) else 3}  # …de 1 a 30 s
 
 
 def load_playlists() -> dict:

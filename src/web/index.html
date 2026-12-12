@@ -200,6 +200,8 @@
     body.tab-karaoke:not(.music-on) main { padding-bottom: 24px; }
     .pl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .pl-head select { flex: 1 1 220px; min-width: 0; font-weight: 600; }
+    .pl-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 12px; }
+    .pl-opts select { width: 84px; }
     .pl-info { color: var(--muted); font-size: .85rem; margin: 10px 2px 6px; }
     /* Edición */
     .ed-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -653,6 +655,11 @@
           <button class="secondary" id="plNew" type="button">➕ Nueva lista</button>
           <button class="secondary" id="plRename" type="button">✏ Renombrar</button>
           <button class="secondary" id="plDelete" type="button">🗑 Borrar lista</button>
+        </div>
+        <div class="pl-opts">
+          <label class="check" title="Al terminar una canción no empieza la siguiente: la tocas tú con doble clic o con ▶"><input type="checkbox" id="plSingle"> Reproducir individualmente</label>
+          <label class="check"><input type="checkbox" id="plGapOn"> Agregar silencio entre canciones</label>
+          <select id="plGap" aria-label="Segundos de silencio entre canciones"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option><option value="6">6 s</option><option value="7">7 s</option><option value="8">8 s</option><option value="9">9 s</option><option value="10">10 s</option><option value="11">11 s</option><option value="12">12 s</option><option value="13">13 s</option><option value="14">14 s</option><option value="15">15 s</option><option value="16">16 s</option><option value="17">17 s</option><option value="18">18 s</option><option value="19">19 s</option><option value="20">20 s</option><option value="21">21 s</option><option value="22">22 s</option><option value="23">23 s</option><option value="24">24 s</option><option value="25">25 s</option><option value="26">26 s</option><option value="27">27 s</option><option value="28">28 s</option><option value="29">29 s</option><option value="30">30 s</option></select>
         </div>
         <p class="pl-info" id="plInfo"></p>
         <p id="plMessage" class="msg" role="status" aria-live="polite"></p>
@@ -1299,6 +1306,9 @@
       'Recortes en': 'Trims in', '⬇ Descargar / Editar': '⬇ Download / Edit', '🎵 Reproductor': '🎵 Player',
       '➕ Nueva lista': '➕ New list', '✏ Renombrar': '✏ Rename', '🗑 Borrar lista': '🗑 Delete list', '🧹 Vaciar lista': '🧹 Clear list',
       'Doble clic para reproducir · arrastra para cambiar el orden': 'Double-click to play · drag to reorder',
+      'Reproducir individualmente': 'Play one at a time', 'Agregar silencio entre canciones': 'Add silence between songs',
+      'Al terminar una canción no empieza la siguiente: la tocas tú con doble clic o con ▶': "When a song ends the next one doesn't start: you play it with a double-click or ▶",
+      'Segundos de silencio entre canciones': 'Seconds of silence between songs', '🤫 Silencio: la siguiente empieza en {0} s': '🤫 Silence: the next one starts in {0} s',
       'Agregar canciones': 'Add songs', '⬇ Descargas': '⬇ Downloads', '✂ Editados': '✂ Edited', 'Buscar…': 'Search…',
       'Buscar canción': 'Search song', '➕ Agregar todas': '➕ Add all', '📂 Otros archivos…': '📂 Other files…',
       'Aleatorio': 'Shuffle', 'Anterior': 'Previous', 'Reproducir / pausa': 'Play / pause', 'Detener': 'Stop', 'Siguiente': 'Next',
@@ -4156,7 +4166,8 @@
     const hms = sec => { if (!isFinite(sec) || sec == null) return ''; sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
     const audio = $('#pbAudio');
     const Player = {
-      ready: false, lists: [], current: '', prefs: {volume: 0.8, shuffle: false, repeat: 'all'},
+      ready: false, lists: [], current: '', prefs: {volume: 0.8, shuffle: false, repeat: 'all', single: false, gap_on: false, gap: 3},
+      gapTimer: null, gapLeft: 0, waitNext: false,  // silencio entre canciones · «individualmente»: ▶ toca la siguiente
       playing: null,          // {listId, token}
       history: [], saveTimer: null, measuring: false,
       list() { return this.lists.find(l => l.id === this.current) || this.lists[0]; },
@@ -4169,6 +4180,7 @@
           this.lists = data.lists; this.current = data.current; this.prefs = data.player;
         } catch (error) { say(error.message); }
         audio.volume = this.prefs.volume; $('#pbVolume').value = this.prefs.volume;
+        $('#plSingle').checked = this.prefs.single; $('#plGapOn').checked = this.prefs.gap_on; $('#plGap').value = this.prefs.gap; $('#plGap').disabled = !this.prefs.gap_on;
         this.render(); this.renderBar(); this.measure();
       },
       save() {
@@ -4204,7 +4216,8 @@
         document.body.classList.toggle('has-player', true);
         $('#playerBar').hidden = false;
         $('#pbTitle').textContent = item ? item.name : '—';
-        $('#pbSub').textContent = item ? tf('Canción {0} de {1} · {2}', list.items.indexOf(item) + 1, list.items.length, list.name) : '';
+        $('#pbSub').textContent = this.gapTimer ? tf('🤫 Silencio: la siguiente empieza en {0} s', this.gapLeft)
+          : item ? tf('Canción {0} de {1} · {2}', list.items.indexOf(item) + 1, list.items.length, list.name) : '';
         $('#pbPlay').textContent = audio.paused ? '▶' : '⏸';
         $('#pbShuffle').classList.toggle('on', this.prefs.shuffle);
         $('#pbRepeat').classList.toggle('on', this.prefs.repeat !== 'off');
@@ -4216,6 +4229,7 @@
         const list = this.lists.find(l => l.id === listId), item = list && list.items.find(i => i.token === token);
         if (!item) return;
         if (item.exists === false) { say(t('El archivo ya no está en su carpeta: se salta.')); return; }
+        this.cancelGap(); this.waitNext = false;
         if (remember && this.playing) this.history.push(this.playing);
         this.playing = {listId, token};
         audio.src = `/media/${token}`;
@@ -4223,6 +4237,14 @@
         this.render(); this.renderBar();
       },
       order(list) { return list.items.filter(i => i.exists !== false); },
+      cancelGap() { if (this.gapTimer) { clearInterval(this.gapTimer); this.gapTimer = null; this.renderBar(); } },
+      ended() {  // terminó una canción sola
+        if (this.prefs.single && this.prefs.repeat !== 'one') { this.waitNext = true; this.renderBar(); this.render(); return; }  // «individualmente»: esperar a doble clic o ▶
+        if (!this.prefs.gap_on) { this.next(true); return; }
+        this.gapLeft = this.prefs.gap; this.cancelGap();
+        this.gapTimer = setInterval(() => { if (--this.gapLeft <= 0) { this.cancelGap(); this.next(true); } else this.renderBar(); }, 1000);
+        this.renderBar();
+      },
       next(auto = false) {
         const list = this.playingList() || this.list(); if (!list || !list.items.length) return;
         const items = this.order(list); if (!items.length) return;
@@ -4246,10 +4268,12 @@
         const target = items[(at - 1 + items.length) % items.length]; if (target) this.play(list.id, target.token);
       },
       toggle() {
+        if (this.gapTimer) { this.cancelGap(); this.next(true); return; }  // ▶ durante el silencio: empezar ya la siguiente
+        if (this.waitNext) { this.waitNext = false; this.next(); return; }  // «individualmente»: ▶ toca la siguiente
         if (!this.playing) { const list = this.list(), first = list && this.order(list)[0]; if (first) this.play(list.id, first.token); return; }
         if (audio.paused) audio.play().catch(() => {}); else audio.pause();
       },
-      stop() { audio.pause(); audio.currentTime = 0; this.renderBar(); this.render(); },
+      stop() { this.cancelGap(); this.waitNext = false; audio.pause(); audio.currentTime = 0; this.renderBar(); this.render(); },
       add(items) {
         const list = this.list(); let added = 0;
         for (const item of items) { if (!list.items.some(i => i.token === item.token)) { list.items.push({token: item.token, name: item.name, exists: true, duration: item.duration || null}); added++; } }
@@ -4314,6 +4338,9 @@
       dragFrom = null; Player.render(); Player.renderBar(); Player.save();
     });
     $('#tracks').addEventListener('dragend', () => document.querySelectorAll('.tracks li.drag-over').forEach(el => el.classList.remove('drag-over')));
+    $('#plSingle').addEventListener('change', () => { Player.prefs.single = $('#plSingle').checked; Player.save(); });
+    $('#plGapOn').addEventListener('change', () => { Player.prefs.gap_on = $('#plGapOn').checked; $('#plGap').disabled = !Player.prefs.gap_on; if (!Player.prefs.gap_on && Player.gapTimer) { Player.cancelGap(); Player.next(true); } Player.save(); });
+    $('#plGap').addEventListener('change', () => { Player.prefs.gap = +$('#plGap').value; Player.save(); });
     $('#pbPlay').addEventListener('click', () => Player.toggle());
     $('#pbNext').addEventListener('click', () => Player.next());
     $('#pbPrev').addEventListener('click', () => Player.prev());
@@ -4335,7 +4362,7 @@
     audio.addEventListener('pause', () => document.body.classList.remove('music-on'));
     audio.addEventListener('play', () => { Player.renderBar(); Player.render(); });
     audio.addEventListener('pause', () => { Player.renderBar(); Player.render(); });
-    audio.addEventListener('ended', () => Player.next(true));
+    audio.addEventListener('ended', () => Player.ended());
     audio.addEventListener('error', () => { if (Player.playing) { say(t('El archivo ya no está en su carpeta: se salta.')); setTimeout(() => Player.next(true), 600); } });
     if ('mediaSession' in navigator) {
       navigator.mediaSession.setActionHandler('play', () => Player.toggle());

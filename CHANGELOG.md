@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 5.9.0 — 🎵 Reproducir a tu ritmo
+- En la lista de reproducción, **«Reproducir individualmente»**: al terminar una canción ya no empieza la siguiente; la tocas tú con **doble clic** o con **▶** (▶ toca la que sigue).
+- **«Agregar silencio entre canciones»** con un selector de **1 a 30 segundos**: al terminar una canción espera ese tiempo antes de la siguiente, y la barra del reproductor muestra la cuenta. Si presionas ▶ durante el silencio, la siguiente empieza ya.
+- Las dos opciones se quedan guardadas.
+
 ## 5.8.0 — 🎙 Grabar voz
 - En **🔊 Agregar sonido** hay un botón nuevo, **«🎙 Grabar voz…»**: grabas una narración (o cualquier voz) con el micrófono, la escuchas y la guardas en **⭐ Mis sonidos** para ponerla encima de tu edición como cualquier otro sonido. Si no te gustó, **⏺ Grabar otra vez**.
 - Eliges el **micrófono**, ves el **nivel** mientras grabas y puedes **reducir el ruido de fondo**. Máximo 10 minutos por toma. También puedes usar **un audio de tu PC** (por ejemplo, grabado en otro programa).
