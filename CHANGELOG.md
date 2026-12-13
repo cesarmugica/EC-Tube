@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 6.0.0 — 🎸 Band-X: separa la canción en pistas
+- Nueva pestaña **🎸 Band-X** (antes del Reproductor): eliges una canción y la separa en **🎤 voz, 🥁 batería, 🎸 bajo y 🎹 otros** (guitarras, teclados y demás). Puedes elegir solo algunas: lo que no elijas queda junto en **🎼 Lo demás**.
+- **Mezclador**: cada pista con su volumen (de 0 a 150%), **🔇 silenciar** y **🎧 solo**, y un medidor que muestra lo que está sonando. Todas se tocan juntas y sincronizadas: baja una pista a cero y escuchas la canción sin ella (por ejemplo, sin batería para practicar).
+- **💾 Guardar esta mezcla**: guarda en MP3 lo que estás escuchando, y recuerda cómo dejaste el mezclador.
+- **🎼 Tus separaciones**: vuelve a abrir cualquier canción que ya separaste. Las pistas se guardan en tu carpeta de editados, en «Band-X».
+- Todo se hace en tu PC. La primera vez se baja el separador de cada instrumento (unos 30 MB cada uno).
+
 ## 5.9.0 — 🎵 Reproducir a tu ritmo
 - En la lista de reproducción, **«Reproducir individualmente»**: al terminar una canción ya no empieza la siguiente; la tocas tú con **doble clic** o con **▶** (▶ toca la que sigue).
 - **«Agregar silencio entre canciones»** con un selector de **1 a 30 segundos**: al terminar una canción espera ese tiempo antes de la siguiente, y la barra del reproductor muestra la cuenta. Si presionas ▶ durante el silencio, la siguiente empieza ya.

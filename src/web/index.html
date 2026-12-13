@@ -406,6 +406,29 @@
     .tracks .tbtn button { padding: 3px 7px; font-size: .78rem; background: none; color: var(--muted); }
     .tracks .tbtn button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
     .lib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+    .bx-lib { max-height: 260px; }
+    .bx-lib li.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+    .bx-chosen { margin: 10px 2px 0; color: var(--muted); font-size: .9rem; }
+    .bx-chosen b { color: var(--text); }
+    .bx-stems { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 6px; }
+    .bx-help { font-size: .84rem; margin: 10px 2px 0; color: var(--muted); }
+    .bx-status { font-size: .88rem; color: var(--muted); }
+    .bx-proj { color: var(--muted); font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+    .bx-track { display: grid; grid-template-columns: 150px 44px 44px minmax(0, 1fr) 52px; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+    .bx-track:last-child { border-bottom: 0; }
+    .bx-track .tname { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bx-track button { padding: 6px 0; width: 44px; }
+    .bx-track button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .bx-track .vol { display: grid; gap: 5px; }
+    .bx-track .vol input { width: 100%; }
+    .bx-track .meter { height: 4px; border-radius: 9px; background: var(--surface-3); overflow: hidden; }
+    .bx-track .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #eab308 75%, #ef4444); transition: width .08s linear; }
+    .bx-track .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .88rem; }
+    .bx-track.off .tname, .bx-track.off .pct { opacity: .45; }
+    .bx-transport { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-variant-numeric: tabular-nums; }
+    .bx-transport input { flex: 1; }
+    .bx-transport .bx-play { width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; padding: 0; }
+    .bx-actions { margin-top: 14px; gap: 10px; }
     .lib-head input { flex: 1 1 200px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); padding: 8px 10px; font: inherit; }
     .lib { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); max-height: 40vh; overflow: auto; }
     .lib li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); }
@@ -449,6 +472,7 @@
       <button type="button" class="on" data-tab="download" role="tab">⬇ Descargar / Editar</button>
       <button type="button" data-tab="subs" role="tab">💬 Subtítulos</button>
       <button type="button" data-tab="karaoke" role="tab">🎤 Karaoke</button>
+      <button type="button" data-tab="bandx" role="tab">🎸 Band-X</button>
       <button type="button" data-tab="player" role="tab">🎵 Reproductor</button>
     </nav>
     <div id="tabDownload" style="display:grid;gap:18px">
@@ -645,6 +669,58 @@
       </div>
       <ul class="lib" id="files"></ul>
     </section>
+    </div>
+
+    <div id="tabBandx" style="display:grid;gap:18px" hidden>
+      <section class="panel">
+        <div class="list-head"><h2>1 · La canción</h2></div>
+        <div class="lib-head">
+          <div class="seg" role="radiogroup" aria-label="Carpeta">
+            <label><input type="radio" name="bxWhere" value="downloads" checked><span>⬇ Descargas</span></label>
+            <label><input type="radio" name="bxWhere" value="edited"><span>✂ Editados</span></label>
+          </div>
+          <input id="bxSearch" type="search" placeholder="Buscar…" aria-label="Buscar canción">
+          <button class="secondary" id="bxPick" type="button">📂 Otro archivo…</button>
+        </div>
+        <ul class="lib bx-lib" id="bxLib"></ul>
+        <p class="bx-chosen" id="bxChosen">Elige una canción de la lista (doble clic o «Elegir»).</p>
+      </section>
+      <section class="panel">
+        <div class="list-head"><h2>2 · Qué separar</h2></div>
+        <div class="bx-stems">
+          <label class="check"><input type="checkbox" data-stem="voice" checked> 🎤 Voz</label>
+          <label class="check"><input type="checkbox" data-stem="drums" checked> 🥁 Batería</label>
+          <label class="check"><input type="checkbox" data-stem="bass" checked> 🎸 Bajo</label>
+          <label class="check"><input type="checkbox" data-stem="other" checked> 🎹 Otros (guitarras, teclados y demás)</label>
+        </div>
+        <p class="muted bx-help">Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se baja el separador de cada instrumento (unos 30 MB cada uno). Se hace todo en tu PC: puede tardar varios minutos por canción.</p>
+        <div class="row" style="margin-top:12px;gap:10px">
+          <button id="bxStart" type="button" disabled>🎛 Separar en pistas</button>
+          <button class="secondary" id="bxCancel" type="button" hidden>✖ Cancelar</button>
+          <span class="grow bx-status" id="bxStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="bar" id="bxBar" hidden><i style="width:0%"></i></div>
+      </section>
+      <section class="panel" id="bxMixPanel">
+        <div class="list-head"><h2>3 · Mezclador</h2><span class="bx-proj" id="bxProjName"></span></div>
+        <div id="bxMixer"><p class="muted">Cuando separes una canción (o abras una de abajo), aquí aparece cada pista con su volumen.</p></div>
+        <div class="bx-transport" id="bxTransport" hidden>
+          <button type="button" class="bx-play" id="bxPlay" title="Reproducir / pausa">▶</button>
+          <button type="button" class="secondary" id="bxStop" title="Detener">⏹</button>
+          <span id="bxCur">0:00</span><input type="range" id="bxSeek" min="0" max="1" step="0.05" value="0" aria-label="Posición"><span id="bxDur">0:00</span>
+        </div>
+        <div class="row bx-actions" id="bxActions" hidden>
+          <button class="secondary" type="button" id="bxReset">↺ Todo al 100%</button>
+          <span class="grow"></span>
+          <button class="secondary" type="button" id="bxReveal">📂 Abrir carpeta</button>
+          <button type="button" id="bxExport">💾 Guardar esta mezcla</button>
+        </div>
+        <p class="bx-status" id="bxMixStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel">
+        <div class="list-head"><h2>🎼 Tus separaciones</h2><button class="secondary" id="bxRevealAll" type="button">📂 Abrir carpeta</button></div>
+        <ul class="lib" id="bxProjects"></ul>
+      </section>
     </div>
 
     <div id="tabPlayer" style="display:grid;gap:18px" hidden>
@@ -1138,6 +1214,51 @@
     const LANG = document.documentElement.lang === 'en' ? 'en' : 'es';
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      '✖ Cancelar': '✖ Cancel', '📂 Abrir carpeta': '📂 Open folder',
+      '🎸 Band-X': '🎸 Band-X',
+      '1 · La canción': '1 · The song',
+      '📂 Otro archivo…': '📂 Another file…',
+      'Elige una canción de la lista (doble clic o «Elegir»).': 'Pick a song from the list (double-click or “Pick”).',
+      '2 · Qué separar': '2 · What to separate',
+      '🎤 Voz': '🎤 Vocals',
+      '🥁 Batería': '🥁 Drums',
+      '🎸 Bajo': '🎸 Bass',
+      '🎹 Otros (guitarras, teclados y demás)': '🎹 Other (guitars, keys and the rest)',
+      'Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se baja el separador de cada instrumento (unos 30 MB cada uno). Se hace todo en tu PC: puede tardar varios minutos por canción.': "Whatever you don't pick stays together in a “🎼 The rest” track. The first time, each instrument's separator is downloaded (about 30 MB each). Everything runs on your PC: it can take several minutes per song.",
+      '🎛 Separar en pistas': '🎛 Split into tracks',
+      '3 · Mezclador': '3 · Mixer',
+      'Cuando separes una canción (o abras una de abajo), aquí aparece cada pista con su volumen.': 'When you split a song (or open one below), each track shows up here with its own volume.',
+      '↺ Todo al 100%': '↺ All at 100%',
+      '💾 Guardar esta mezcla': '💾 Save this mix',
+      '🎼 Tus separaciones': '🎼 Your separations',
+      'Elegir': 'Pick',
+      'Canción elegida:': 'Chosen song:',
+      'Voz': 'Vocals',
+      'Batería': 'Drums',
+      'Bajo': 'Bass',
+      'Otros': 'Other',
+      'Lo demás': 'The rest',
+      'Leyendo el audio…': 'Reading the audio…',
+      'Bajando el separador de {0} (solo la primera vez)…': 'Downloading the {0} separator (first time only)…',
+      'Separando: {0}…': 'Separating: {0}…',
+      'Guardando las pistas…': 'Saving the tracks…',
+      'Trabajando…': 'Working…',
+      '✅ Listo: ya puedes mezclar las pistas aquí abajo.': '✅ Done: you can now mix the tracks below.',
+      'Separación cancelada.': 'Separation cancelled.',
+      'Abrir en el mezclador': 'Open in the mixer',
+      'Todavía no has separado ninguna canción.': "You haven't split any song yet.",
+      'Silenciar esta pista': 'Mute this track',
+      'Escuchar solo esta pista': 'Solo this track',
+      'Guardando la mezcla…': 'Saving the mix…',
+      '✅ Guardada: «{0}» (en la carpeta de esta separación).': "✅ Saved: “{0}” (in this separation's folder).",
+      'Elige al menos una pista para separar.': 'Pick at least one track to separate.',
+      'Ya hay una separación en curso: espera a que termine.': 'A separation is already running: wait for it to finish.',
+      'Para separar en pistas, la canción debe durar máximo 30 minutos.': 'To split into tracks, the song must be 30 minutes long at most.',
+      'No se pudo guardar la pista.': 'The track could not be saved.',
+      'Esa separación ya no está en su carpeta.': 'That separation is no longer in its folder.',
+      'Todas las pistas están en silencio: sube el volumen de al menos una.': 'All tracks are silent: turn up at least one.',
+      'No se pudo guardar la mezcla.': 'The mix could not be saved.',
+      'No existe esa separación.': "That separation doesn't exist.",
       'Solo la parte marcada con «Empieza en» y «Termina en», sin la entrada / salida suave': 'Only the part marked with “Starts at” and “Ends at”, without fade in / out',
       'Lo marcado con la entrada / salida suave: así se va a guardar (es lo mismo que el ▶ del reproductor)': 'The marked part with fade in / out: as it will be saved (same as the player’s ▶)',
       'Reproduce lo marcado con estos efectos': 'Plays the marked part with these effects',
@@ -3787,7 +3908,8 @@
     // ---------- Pestañas ----------
     function showTab(name) {
       document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-      $('#tabDownload').hidden = name !== 'download'; $('#tabPlayer').hidden = name !== 'player'; $('#tabKaraoke').hidden = name !== 'karaoke'; $('#tabSubs').hidden = name !== 'subs';
+      $('#tabDownload').hidden = name !== 'download'; $('#tabPlayer').hidden = name !== 'player'; $('#tabBandx').hidden = name !== 'bandx';
+      if (name === 'bandx') BandX.init(); $('#tabKaraoke').hidden = name !== 'karaoke'; $('#tabSubs').hidden = name !== 'subs';
       if (name === 'subs') Subs.init(); else Subs.leave();
       try { localStorage.setItem('ectube-tab', name); } catch (_) {}
       if (name === 'player') { Player.init(); Library.load(); }
@@ -4401,6 +4523,187 @@
       catch (error) { say(error.message); }
       finally { button.disabled = false; }
     });
+
+    // ---------- 🎸 Band-X: separar en pistas y mezclarlas ----------
+    const BX_ICON = {voice: '🎤', drums: '🥁', bass: '🎸', other: '🎹', rest: '🎼'};
+    const BX_NAME = {voice: 'Voz', drums: 'Batería', bass: 'Bajo', other: 'Otros', rest: 'Lo demás'};
+    const BX_PHASE = {audio: 'Leyendo el audio…', model: 'Bajando el separador de {0} (solo la primera vez)…', separate: 'Separando: {0}…', save: 'Guardando las pistas…'};
+    const BandX = {
+      ready: false, where: 'downloads', loaded: {}, chosen: null, job: null, timer: null,
+      project: null, tracks: [], ctx: null, playing: false, raf: 0,
+      async init() {
+        if (!this.ready) { this.ready = true; await this.loadProjects(); }
+        this.loadLib();
+      },
+      async loadLib(force = false) {
+        if (!this.loaded[this.where] || force) {
+          try { this.loaded[this.where] = (await api(`/api/library?where=${this.where}`)).items; } catch (error) { this.loaded[this.where] = []; }
+        }
+        this.renderLib();
+      },
+      filtered() { const q = $('#bxSearch').value.trim().toLowerCase(), items = this.loaded[this.where] || []; return q ? items.filter(i => (i.name + ' ' + i.sub).toLowerCase().includes(q)) : items; },
+      renderLib() {
+        const items = this.filtered(), all = this.loaded[this.where] || [];
+        $('#bxLib').innerHTML = items.length ? items.slice(0, 600).map((item, i) => `<li data-i="${i}" class="${this.chosen && this.chosen.token === item.token ? 'sel' : ''}"><span class="lname" title="${esc(item.file)}">${esc(item.name)}${item.sub ? `<small>${esc(item.sub)}</small>` : ''}</span><button class="secondary" type="button" data-pick="${i}">${t('Elegir')}</button></li>`).join('')
+          : `<li><span class="lname" style="color:var(--muted)">${t(all.length ? 'Nada coincide con la búsqueda.' : 'No hay canciones en esta carpeta todavía.')}</span></li>`;
+      },
+      choose(item) {
+        this.chosen = item; this.renderLib();
+        $('#bxChosen').innerHTML = `${t('Canción elegida:')} <b>${esc(item.name)}</b>`;
+        this.syncStart();
+      },
+      stems() { return [...document.querySelectorAll('[data-stem]')].filter(c => c.checked).map(c => c.dataset.stem); },
+      syncStart() { $('#bxStart').disabled = !this.chosen || !this.stems().length || !!this.job; },
+      async start() {
+        if (!this.chosen) return;
+        try {
+          const job = await api('/api/bandx/start', {token: this.chosen.token, stems: this.stems()});
+          this.job = job.id; this.syncStart(); $('#bxCancel').hidden = false; $('#bxBar').hidden = false; this.showJob(job);
+          this.timer = setInterval(() => this.poll(), 1000);
+        } catch (error) { $('#bxStatus').textContent = error.message; }
+      },
+      async poll() {
+        try { const job = await api('/api/bandx/job/' + this.job); this.showJob(job); if (job.status !== 'running') this.finish(job); }
+        catch (error) { this.finish({status: 'error', error: error.message}); }
+      },
+      showJob(job) {
+        $('#bxBar i').style.width = (job.percent || 0) + '%';
+        const name = job.stem ? t(BX_NAME[job.stem]).toLowerCase() : '';
+        $('#bxStatus').textContent = `${Math.round(job.percent || 0)}% · ` + tf(BX_PHASE[job.phase] || 'Trabajando…', name);
+      },
+      async finish(job) {
+        clearInterval(this.timer); this.job = null; $('#bxCancel').hidden = true; this.syncStart();
+        if (job.status === 'done') {
+          $('#bxBar').hidden = true; $('#bxStatus').textContent = t('✅ Listo: ya puedes mezclar las pistas aquí abajo.');
+          await this.loadProjects(); if (job.project) this.open(job.project);
+          $('#bxMixPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
+        } else { $('#bxBar').hidden = true; $('#bxStatus').textContent = job.status === 'cancelled' ? t('Separación cancelada.') : (job.error || t('Algo falló. Intenta de nuevo.')); }
+      },
+      async loadProjects() {
+        try { this.projects = (await api('/api/bandx/projects')).projects; } catch (_) { this.projects = []; }
+        $('#bxProjects').innerHTML = this.projects.length ? this.projects.map((p, i) => `<li data-p="${i}"><span class="lname">${esc(p.name)}<small>${p.tracks.map(tr => BX_ICON[tr.key]).join(' ')}${p.duration ? ' · ' + hms(p.duration) : ''}${p.created ? ' · ' + new Date(p.created * 1000).toLocaleString(LANG === 'en' ? 'en-US' : 'es-MX', {dateStyle: 'medium', timeStyle: 'short'}) : ''}</small></span><button class="secondary" type="button" data-open="${i}">🎛 ${t('Abrir en el mezclador')}</button></li>`).join('')
+          : `<li><span class="lname" style="color:var(--muted)">${t('Todavía no has separado ninguna canción.')}</span></li>`;
+      },
+      // --- mezclador: un <audio> por pista, todas al mismo tiempo, cada una con su volumen ---
+      open(project) {
+        this.close(); this.project = project;
+        if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { this.ctx = null; } }
+        const saved = project.mixer || {};
+        this.tracks = project.tracks.map(tr => {
+          const el = new Audio(); el.preload = 'auto'; el.src = `/media/${tr.token}`;
+          const was = saved[tr.key] && typeof saved[tr.key] === 'object' ? saved[tr.key] : {};  // como la dejaste al guardar la mezcla
+          const track = {key: tr.key, el, vol: typeof was.vol === 'number' ? was.vol : 1, mute: !!was.mute, solo: !!was.solo, gain: null, an: null};
+          if (this.ctx) {
+            const src = this.ctx.createMediaElementSource(el); track.gain = this.ctx.createGain(); track.an = this.ctx.createAnalyser(); track.an.fftSize = 512;
+            src.connect(track.gain); track.gain.connect(track.an); track.an.connect(this.ctx.destination);
+          }
+          return track;
+        });
+        const lead = this.tracks[0].el;
+        lead.addEventListener('loadedmetadata', () => { $('#bxSeek').max = lead.duration || 1; $('#bxDur').textContent = hms(lead.duration) || '0:00'; });
+        lead.addEventListener('ended', () => this.stop());
+        $('#bxProjName').textContent = project.name;
+        $('#bxMixer').innerHTML = this.tracks.map((tr, i) => `<div class="bx-track" data-t="${i}">
+          <span class="tname">${BX_ICON[tr.key]} ${t(BX_NAME[tr.key])}</span>
+          <button type="button" class="secondary" data-act="mute" title="${t('Silenciar esta pista')}">🔇</button>
+          <button type="button" class="secondary" data-act="solo" title="${t('Escuchar solo esta pista')}">🎧</button>
+          <div class="vol"><input type="range" min="0" max="150" step="1" value="${Math.round(tr.vol * 100)}" aria-label="${t('Volumen')} ${t(BX_NAME[tr.key])}"><div class="meter"><i></i></div></div>
+          <span class="pct"></span></div>`).join('');
+        $('#bxTransport').hidden = $('#bxActions').hidden = false; $('#bxMixStatus').textContent = '';
+        this.apply(); this.renderBtns();
+      },
+      close() {
+        this.pause(); cancelAnimationFrame(this.raf);
+        for (const tr of this.tracks) { tr.el.pause(); tr.el.removeAttribute('src'); tr.el.load(); try { tr.gain && tr.gain.disconnect(); tr.an && tr.an.disconnect(); } catch (_) {} }
+        this.tracks = []; $('#bxSeek').value = 0; $('#bxCur').textContent = '0:00';
+      },
+      level(tr) {  // volumen que de verdad suena (con silenciar y «solo»)
+        const anySolo = this.tracks.some(x => x.solo);
+        return tr.mute || (anySolo && !tr.solo) ? 0 : tr.vol;
+      },
+      apply() {
+        this.tracks.forEach((tr, i) => {
+          const v = this.level(tr);
+          if (tr.gain) tr.gain.gain.value = v; else tr.el.volume = Math.min(1, v);
+          const row = $(`#bxMixer [data-t="${i}"]`); if (!row) return;
+          row.querySelector('.pct').textContent = Math.round(tr.vol * 100) + '%';
+          row.classList.toggle('off', v === 0);
+        });
+      },
+      renderBtns() {
+        this.tracks.forEach((tr, i) => { const row = $(`#bxMixer [data-t="${i}"]`); row.querySelector('[data-act=mute]').classList.toggle('on', tr.mute); row.querySelector('[data-act=solo]').classList.toggle('on', tr.solo); });
+        $('#bxPlay').textContent = this.playing ? '⏸' : '▶';
+      },
+      async play() {
+        if (!this.tracks.length) return;
+        if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {});
+        if (!audio.paused) audio.pause();  // que no suene encima del reproductor
+        const at = this.tracks[0].el.currentTime;
+        this.tracks.forEach(tr => { tr.el.currentTime = at; });
+        await Promise.all(this.tracks.map(tr => tr.el.play().catch(() => {})));
+        this.playing = true; this.renderBtns(); this.tick();
+      },
+      pause() { this.tracks.forEach(tr => tr.el.pause()); this.playing = false; if (this.tracks.length) this.renderBtns(); },
+      stop() { this.pause(); this.seek(0); },
+      seek(sec) { this.tracks.forEach(tr => { tr.el.currentTime = sec; }); $('#bxSeek').value = sec; $('#bxCur').textContent = hms(sec) || '0:00'; },
+      tick() {
+        cancelAnimationFrame(this.raf);
+        const buf = new Uint8Array(256);
+        const loop = () => {
+          if (!this.tracks.length) return;
+          const lead = this.tracks[0].el;
+          if (!bxSeeking) { $('#bxSeek').value = lead.currentTime; $('#bxCur').textContent = hms(lead.currentTime) || '0:00'; }
+          this.tracks.forEach((tr, i) => {
+            if (this.playing && i && Math.abs(tr.el.currentTime - lead.currentTime) > 0.06) tr.el.currentTime = lead.currentTime;  // que no se desfasen
+            let peak = 0;
+            if (tr.an && this.playing) { tr.an.getByteTimeDomainData(buf); for (const b of buf) peak = Math.max(peak, Math.abs(b - 128)); }
+            const meter = $(`#bxMixer [data-t="${i}"] .meter i`); if (meter) meter.style.width = Math.min(100, peak / 128 * 140) + '%';
+          });
+          if (this.playing) this.raf = requestAnimationFrame(loop);
+        };
+        loop();
+      },
+      async exportMix() {
+        const volumes = Object.fromEntries(this.tracks.map(tr => [tr.key, this.level(tr)]));
+        const button = $('#bxExport'); button.disabled = true; $('#bxMixStatus').textContent = t('Guardando la mezcla…');
+        const mixer = Object.fromEntries(this.tracks.map(tr => [tr.key, {vol: tr.vol, mute: tr.mute, solo: tr.solo}]));
+        try { const data = await api('/api/bandx/export', {project: this.project.id, volumes, mixer}); this.project.mixer = mixer; $('#bxMixStatus').textContent = tf('✅ Guardada: «{0}» (en la carpeta de esta separación).', data.file); }
+        catch (error) { $('#bxMixStatus').textContent = error.message; }
+        finally { button.disabled = false; }
+      },
+    };
+    let bxSeeking = false;
+    document.querySelectorAll('input[name=bxWhere]').forEach(input => input.addEventListener('change', () => { BandX.where = input.value; BandX.loadLib(true); }));
+    $('#bxSearch').addEventListener('input', () => BandX.renderLib());
+    $('#bxLib').addEventListener('click', event => { const i = event.target.dataset.pick; if (i !== undefined) BandX.choose(BandX.filtered()[+i]); });
+    $('#bxLib').addEventListener('dblclick', event => { const li = event.target.closest('li[data-i]'); if (li && !event.target.closest('button')) BandX.choose(BandX.filtered()[+li.dataset.i]); });
+    $('#bxPick').addEventListener('click', async () => {
+      const button = $('#bxPick'); button.disabled = true; $('#bxChosen').textContent = t('Elige el archivo en la ventana que se abrió…');
+      try { const data = await api('/api/pick-songs', {}); if (data.items.length) BandX.choose(data.items[0]); else $('#bxChosen').textContent = t('Elige una canción de la lista (doble clic o «Elegir»).'); }
+      catch (error) { $('#bxChosen').textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+    document.querySelectorAll('[data-stem]').forEach(c => c.addEventListener('change', () => BandX.syncStart()));
+    $('#bxStart').addEventListener('click', () => BandX.start());
+    $('#bxCancel').addEventListener('click', () => { if (BandX.job) api(`/api/bandx/job/${BandX.job}/cancel`, {}).catch(() => {}); });
+    $('#bxProjects').addEventListener('click', event => { const i = event.target.dataset.open; if (i !== undefined) { BandX.open(BandX.projects[+i]); $('#bxMixPanel').scrollIntoView({behavior: 'smooth', block: 'start'}); } });
+    $('#bxMixer').addEventListener('input', event => {
+      const row = event.target.closest('[data-t]'); if (!row || event.target.type !== 'range') return;
+      BandX.tracks[+row.dataset.t].vol = +event.target.value / 100; BandX.apply();
+    });
+    $('#bxMixer').addEventListener('click', event => {
+      const row = event.target.closest('[data-t]'), act = event.target.dataset.act; if (!row || !act) return;
+      const tr = BandX.tracks[+row.dataset.t]; tr[act] = !tr[act]; BandX.apply(); BandX.renderBtns();
+    });
+    $('#bxPlay').addEventListener('click', () => BandX.playing ? BandX.pause() : BandX.play());
+    $('#bxStop').addEventListener('click', () => BandX.stop());
+    $('#bxSeek').addEventListener('input', () => { bxSeeking = true; $('#bxCur').textContent = hms(+$('#bxSeek').value) || '0:00'; });
+    $('#bxSeek').addEventListener('change', () => { BandX.seek(+$('#bxSeek').value); bxSeeking = false; });
+    $('#bxReset').addEventListener('click', () => { BandX.tracks.forEach(tr => { tr.vol = 1; tr.mute = tr.solo = false; }); document.querySelectorAll('#bxMixer input[type=range]').forEach(r => { r.value = 100; }); BandX.apply(); BandX.renderBtns(); });
+    $('#bxExport').addEventListener('click', () => BandX.exportMix());
+    $('#bxReveal').addEventListener('click', () => api('/api/bandx/reveal', {project: BandX.project && BandX.project.id}).catch(() => {}));
+    $('#bxRevealAll').addEventListener('click', () => api('/api/bandx/reveal', {}).catch(() => {}));
+    audio.addEventListener('play', () => { if (BandX.playing) BandX.pause(); });  // el reproductor pausa el mezclador
 
     // ---------- Karaoke ----------
     // Misma regla de acomodo que el video final (ectube_karaoke.py): lo que ves aquí es lo que sale.
@@ -5544,7 +5847,7 @@
       Files.load();
       setInterval(() => fetch('/api/ping').catch(() => {}), 20000);
       let tab = 'download'; try { tab = localStorage.getItem('ectube-tab') || 'download'; } catch (_) {}
-      showTab(['player', 'karaoke', 'subs'].includes(tab) ? tab : 'download');
+      showTab(['player', 'bandx', 'karaoke', 'subs'].includes(tab) ? tab : 'download');
       const info = await api('/api/info').catch(() => null);
       if (info && info.engine_updating) { const wait = async () => { const i = await api('/api/info'); showInfo(i); if (i.engine_updating) setTimeout(wait, 2000); }; setTimeout(wait, 2000); }
     })();

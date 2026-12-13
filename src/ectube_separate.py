@@ -26,14 +26,27 @@ RATE = 44100
 OVERLAP = 0.25
 
 
-def ensure_model(folder: Path, progress=None, cancelled=None) -> Path:
-    target = folder / "Kim_Vocal_2.onnx"
+# Band-X (6.0.0): un modelo por instrumento (MDX-Net de KUIELab, de la misma colección de UVR).
+# (archivo, huella SHA-256, n_fft, dim_f, dim_t); la voz usa Kim Vocal 2 (el de arriba).
+_UVR = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/"
+STEM_MODELS = {
+    "voice": ("Kim_Vocal_2.onnx", MODEL_SHA256, N_FFT, DIM_F, DIM_T),
+    "drums": ("kuielab_a_drums.onnx", "40f586b7091934dd6f5563f0cba8f14bad57ce88440da1098bf388ea716c2901", 4096, 2048, 512),
+    "bass": ("kuielab_a_bass.onnx", "0c3e77b9963185b1ea6bb46a4b8924137d9370fc1ccdefec7b1b416ef550dcaa", 16384, 2048, 512),
+    "other": ("kuielab_a_other.onnx", "7b67a1dcb5f232153528c59960b4c7bf8dc736b8114de360af0e719633f53358", 8192, 2048, 512),
+}
+
+
+def ensure_model(folder: Path, progress=None, cancelled=None, stem: str = "voice") -> Path:
+    name, sha, *_ = STEM_MODELS[stem]
+    target = folder / name
     if target.is_file() and target.stat().st_size > 10_000_000:
         return target
+    url = MODEL_URL if stem == "voice" else _UVR + name
     folder.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".part")
     digest = hashlib.sha256()
-    request = urllib.request.Request(MODEL_URL, headers={"User-Agent": "EC-Tube"})
+    request = urllib.request.Request(url, headers={"User-Agent": "EC-Tube"})
     with urllib.request.urlopen(request, timeout=60) as response, tmp.open("wb") as out:  # noqa: S310
         size = int(response.headers.get("Content-Length") or 0)
         got = 0
@@ -45,7 +58,7 @@ def ensure_model(folder: Path, progress=None, cancelled=None) -> Path:
             got += len(chunk)
             if progress and size:
                 progress(got / size)
-    if digest.hexdigest() != MODEL_SHA256:
+    if digest.hexdigest() != sha:
         tmp.unlink(missing_ok=True)
         raise RuntimeError("El separador se descargó mal. Vuelve a intentar.")
     tmp.replace(target)
@@ -53,7 +66,8 @@ def ensure_model(folder: Path, progress=None, cancelled=None) -> Path:
 
 
 class MDX:
-    def __init__(self, model_path: str, session=None) -> None:
+    def __init__(self, model_path: str, session=None, n_fft: int = N_FFT, dim_f: int = DIM_F, dim_t: int = DIM_T, hop: int = HOP) -> None:
+        self.n_fft, self.dim_f, self.dim_t, self.hop = n_fft, dim_f, dim_t, hop  # cada modelo trae sus medidas
         if session is None:
             import onnxruntime as ort
 
@@ -72,38 +86,38 @@ class MDX:
                 session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"], sess_options=options)
         self.providers = list(getattr(session, "get_providers", lambda: [])())
         self.session = session
-        n = np.arange(N_FFT)
-        self.window = (0.5 - 0.5 * np.cos(2 * np.pi * n / N_FFT)).astype(np.float32)  # Hann periódica
-        self.chunk = HOP * (DIM_T - 1)
-        self.trim = N_FFT // 2
-        self.n_bins = N_FFT // 2 + 1
+        n = np.arange(self.n_fft)
+        self.window = (0.5 - 0.5 * np.cos(2 * np.pi * n / self.n_fft)).astype(np.float32)  # Hann periódica
+        self.chunk = self.hop * (self.dim_t - 1)
+        self.trim = self.n_fft // 2
+        self.n_bins = self.n_fft // 2 + 1
 
     # STFT / ISTFT iguales a torch.stft/istft(center=True, reflect)
     def _stft(self, x: np.ndarray) -> np.ndarray:
-        """x: (2, T) → (1, 4, DIM_F, frames): [re0, im0, re1, im1]."""
-        half = N_FFT // 2
+        """x: (2, T) → (1, 4, self.dim_f, frames): [re0, im0, re1, im1]."""
+        half = self.n_fft // 2
         padded = np.pad(x, ((0, 0), (half, half)), mode="reflect")
-        frames = 1 + (padded.shape[1] - N_FFT) // HOP
-        idx = np.arange(N_FFT)[None, :] + HOP * np.arange(frames)[:, None]
+        frames = 1 + (padded.shape[1] - self.n_fft) // self.hop
+        idx = np.arange(self.n_fft)[None, :] + self.hop * np.arange(frames)[:, None]
         spec = np.fft.rfft(padded[:, idx] * self.window, axis=-1)  # (2, frames, bins)
-        spec = spec.transpose(0, 2, 1)[:, :DIM_F, :]               # (2, DIM_F, frames)
-        out = np.stack([spec.real, spec.imag], 1).reshape(1, 4, DIM_F, frames)
+        spec = spec.transpose(0, 2, 1)[:, :self.dim_f, :]               # (2, dim_f, frames)
+        out = np.stack([spec.real, spec.imag], 1).reshape(1, 4, self.dim_f, frames)
         return out.astype(np.float32)
 
     def _istft(self, spec: np.ndarray) -> np.ndarray:
-        """(1, 4, DIM_F, frames) → (2, T)."""
+        """(1, 4, self.dim_f, frames) → (2, T)."""
         frames = spec.shape[-1]
         full = np.zeros((4, self.n_bins, frames), np.float32)
-        full[:, :DIM_F] = spec[0]
+        full[:, :self.dim_f] = spec[0]
         complex_spec = (full[0::2] + 1j * full[1::2]).transpose(0, 2, 1)  # (2, frames, bins)
-        chunks = np.fft.irfft(complex_spec, n=N_FFT, axis=-1) * self.window
-        length = N_FFT + HOP * (frames - 1)
+        chunks = np.fft.irfft(complex_spec, n=self.n_fft, axis=-1) * self.window
+        length = self.n_fft + self.hop * (frames - 1)
         out = np.zeros((2, length), np.float64)
         norm = np.zeros(length, np.float64)
         for i in range(frames):
-            out[:, i * HOP:i * HOP + N_FFT] += chunks[:, i]
-            norm[i * HOP:i * HOP + N_FFT] += self.window ** 2
-        half = N_FFT // 2
+            out[:, i * self.hop:i * self.hop + self.n_fft] += chunks[:, i]
+            norm[i * self.hop:i * self.hop + self.n_fft] += self.window ** 2
+        half = self.n_fft // 2
         out = out[:, half:length - half] / np.maximum(norm[half:length - half], 1e-8)
         return out.astype(np.float32)
 

@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "5.9.0"
+APP_VERSION = "6.0.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -784,6 +784,214 @@ class TrimJob:
 
 
 TRIMS: dict[str, TrimJob] = {}
+
+
+# ---------------------------------------------------------------------------
+# 🎸 Band-X (6.0.0): separar una canción en pistas (voz, batería, bajo, otros) y mezclarlas a tu gusto
+# ---------------------------------------------------------------------------
+BANDX_STEMS = ("voice", "drums", "bass", "other")  # en este orden; lo que no elijas queda en «rest»
+BANDX_NAMES = {"voice": ("Voz", "Vocals"), "drums": ("Batería", "Drums"), "bass": ("Bajo", "Bass"),
+               "other": ("Otros", "Other"), "rest": ("Lo demás", "The rest")}
+BANDX_SEPARATORS: dict[str, object] = {}
+BANDX_LOCK = threading.Lock()
+
+
+def bandx_folder() -> Path:
+    return Path(CONFIG["audio_edited_folder"]) / "Band-X"
+
+
+def _bandx_separator(stem: str, progress, cancelled):
+    from ectube_separate import MDX, STEM_MODELS, ensure_model
+
+    with BANDX_LOCK:
+        if stem not in BANDX_SEPARATORS:
+            if stem == "voice" and SEPARATOR["mdx"] is not None:
+                BANDX_SEPARATORS[stem] = SEPARATOR["mdx"]  # el de «quitar voz» ya cargado
+            else:
+                _, _, n_fft, dim_f, dim_t = STEM_MODELS[stem]
+                model = ensure_model(HOME / "models", progress=progress, cancelled=cancelled, stem=stem)
+                BANDX_SEPARATORS[stem] = MDX(str(model), n_fft=n_fft, dim_f=dim_f, dim_t=dim_t)
+        return BANDX_SEPARATORS[stem]
+
+
+def _bandx_project(folder: Path) -> dict | None:
+    with contextlib.suppress(OSError, json.JSONDecodeError, TypeError, AttributeError):
+        info = json.loads((folder / "bandx.json").read_text(encoding="utf-8"))
+        tracks = []
+        for key in (*BANDX_STEMS, "rest"):
+            name = (info.get("files") or {}).get(key)
+            if name and (folder / name).is_file():
+                tracks.append({"key": key, "file": name, "token": MEDIA.token_for(folder / name)})
+        if tracks:
+            return {"id": folder.name, "name": str(info.get("name") or folder.name), "created": info.get("created") or 0,
+                    "duration": info.get("duration"), "tracks": tracks, "mixer": info.get("mixer") or {}}
+    return None
+
+
+def bandx_projects() -> list[dict]:
+    base = bandx_folder()
+    found = [p for p in (_bandx_project(f) for f in base.iterdir() if f.is_dir()) if p] if base.is_dir() else []
+    return sorted(found, key=lambda p: p["created"], reverse=True)[:200]
+
+
+def _bandx_dir(project: str) -> Path | None:
+    """La carpeta de una separación, solo si de verdad está dentro de Band-X."""
+    base = bandx_folder()
+    folder = base / str(project or "")
+    if project and "/" not in project and "\\" not in project and project not in (".", "..") and (folder / "bandx.json").is_file():
+        return folder
+    return None
+
+
+class BandXJob:
+    def __init__(self, source: Path, stems: list[str]) -> None:
+        self.id = uuid.uuid4().hex[:12]
+        self.source = source
+        self.stems = [k for k in BANDX_STEMS if k in stems]
+        if not self.stems:
+            raise RuntimeError("Elige al menos una pista para separar.")
+        self.status, self.percent, self.error, self.phase, self.stem = "running", 0.0, "", "audio", ""
+        self.process: subprocess.Popen | None = None
+        self.cancelled = False
+        self.project: dict | None = None
+        self.folder: Path | None = None
+
+    def cancel(self) -> None:
+        self.cancelled = True
+        if self.process:
+            _kill_tree(self.process)
+
+    def _save(self, pcm, target: Path) -> None:
+        import numpy as np
+
+        data = np.ascontiguousarray(np.clip(pcm, -1, 1).T, dtype="<f4").tobytes()
+        self.process = subprocess.Popen([FFMPEG, "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-f", "f32le", "-ar", "44100",
+                                         "-ac", "2", "-i", "pipe:0", "-c:a", "flac", str(target)],
+                                        stdin=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_no_window_flags())
+        _, errors = self.process.communicate(data)
+        if not self.cancelled and (self.process.returncode != 0 or not target.is_file()):
+            raise RuntimeError(friendly_error(errors.decode("utf-8", "replace")) if errors else "No se pudo guardar la pista.")
+
+    def _run(self) -> None:
+        import numpy as np
+
+        if not FFMPEG:
+            raise RuntimeError("No se encontró FFmpeg.")
+        self.process = subprocess.Popen([FFMPEG, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(self.source), "-vn",
+                                         "-f", "f32le", "-ac", "2", "-ar", "44100", "pipe:1"],
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_no_window_flags())
+        raw, errors = self.process.communicate()
+        if self.cancelled:
+            return
+        if self.process.returncode != 0 or not raw:
+            raise RuntimeError(friendly_error(errors.decode("utf-8", "replace")) if errors else "No se pudo leer el audio.")
+        mix = np.frombuffer(raw, dtype="<f4").reshape(-1, 2).T.copy()
+        duration = mix.shape[1] / 44100
+        if duration > 30 * 60:
+            raise RuntimeError("Para separar en pistas, la canción debe durar máximo 30 minutos.")
+        self.percent = 2.0
+        share = 90 / len(self.stems)
+        results = {}
+        for n, stem in enumerate(self.stems):
+            self.stem, base = stem, 2 + n * share
+
+            def model_progress(fraction: float, base=base) -> None:
+                self.phase, self.percent = "model", base + fraction * share * 0.15
+
+            def separate_progress(fraction: float, base=base) -> None:
+                self.phase, self.percent = "separate", base + share * 0.15 + fraction * share * 0.85
+
+            separator = _bandx_separator(stem, model_progress, lambda: self.cancelled)
+            self.phase = "separate"
+            results[stem] = separator.vocals(mix, progress=separate_progress, cancelled=lambda: self.cancelled)
+            if self.cancelled:
+                return
+        if len(self.stems) < len(BANDX_STEMS):  # lo que no se eligió: la mezcla menos lo separado
+            results["rest"] = mix - sum(results.values())
+        self.phase, self.percent = "save", 93.0
+        lang = 1 if current_language() == "en" else 0
+        base_dir = bandx_folder()
+        base_dir.mkdir(parents=True, exist_ok=True)
+        stem_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", self.source.stem).strip(" .")[:80] or "cancion"
+        folder = base_dir / stem_name
+        for k in range(2, 1000):
+            if not folder.exists():
+                break
+            folder = base_dir / f"{stem_name} ({k})"
+        folder.mkdir(parents=True)
+        self.folder = folder
+        files = {}
+        for key, pcm in results.items():
+            files[key] = f"{BANDX_NAMES[key][lang]}.flac"
+            self._save(pcm, folder / files[key])
+            if self.cancelled:
+                return
+        (folder / "bandx.json").write_text(json.dumps({"name": self.source.stem, "source": str(self.source), "created": int(time.time()),
+                                                       "duration": round(duration, 2), "files": files}, ensure_ascii=False, indent=1),
+                                           encoding="utf-8")
+        self.project = _bandx_project(folder)
+
+    def run(self) -> None:
+        try:
+            log(f"[band-x {self.id}] {self.source.name} → {', '.join(self.stems)}")
+            self._run()
+            self.status = "cancelled" if self.cancelled else "done"
+            if self.status == "done":
+                self.percent = 100.0
+        except InterruptedError:
+            self.status = "cancelled"
+        except Exception as exc:  # noqa: BLE001
+            self.status, self.error = "error", str(exc)
+            log(f"[band-x {self.id}] error: {exc}")
+        if self.status != "done" and self.folder:  # solo lo que este trabajo creó, a medias
+            shutil.rmtree(self.folder, ignore_errors=True)
+
+    def public(self) -> dict:
+        return {"id": self.id, "status": self.status, "percent": round(self.percent, 1), "error": self.error,
+                "phase": self.phase, "stem": self.stem, "stems": self.stems, "project": self.project}
+
+
+BANDX_JOBS: dict[str, BandXJob] = {}
+
+
+def bandx_export(project: str, volumes: dict, mixer: dict | None = None) -> Path:
+    """Guarda la mezcla como suena en el mezclador (cada pista con su volumen; 0 = sin esa pista)."""
+    folder = _bandx_dir(project)
+    info = folder and _bandx_project(folder)
+    if not info:
+        raise RuntimeError("Esa separación ya no está en su carpeta.")
+    if not FFMPEG:
+        raise RuntimeError("No se encontró FFmpeg.")
+    tracks = []
+    for track in info["tracks"]:
+        vol = volumes.get(track["key"], 1)
+        vol = float(vol) if isinstance(vol, (int, float)) else 1.0
+        if vol > 0.001:
+            tracks.append((folder / track["file"], min(2.0, vol)))
+    if not tracks:
+        raise RuntimeError("Todas las pistas están en silencio: sube el volumen de al menos una.")
+    word = "mix" if current_language() == "en" else "mezcla"
+    target = folder / f"{info['name']} ({word}).mp3"
+    for k in range(2, 1000):
+        if not target.exists():
+            break
+        target = folder / f"{info['name']} ({word} {k}).mp3"
+    args = [FFMPEG, "-hide_banner", "-nostdin", "-loglevel", "error", "-y"]
+    for path, _ in tracks:
+        args += ["-i", str(path)]
+    chain = ";".join(f"[{i}:a]volume={vol:.3f}[a{i}]" for i, (_, vol) in enumerate(tracks))
+    chain += ";" + "".join(f"[a{i}]" for i in range(len(tracks))) + f"amix=inputs={len(tracks)}:normalize=0:duration=longest,alimiter=limit=0.98[out]"
+    proc = subprocess.run(args + ["-filter_complex", chain, "-map", "[out]", "-c:a", "libmp3lame", "-b:a", "320k", str(target)],
+                          capture_output=True, creationflags=_no_window_flags(), timeout=1800)
+    if proc.returncode != 0 or not target.is_file():
+        raise RuntimeError(friendly_error(proc.stderr.decode("utf-8", "replace")) or "No se pudo guardar la mezcla.")
+    with contextlib.suppress(OSError, json.JSONDecodeError):  # recordar cómo la dejaste
+        meta = json.loads((folder / "bandx.json").read_text(encoding="utf-8"))
+        meta["mixer"] = {k: {"vol": min(1.5, max(0.0, float(v.get("vol", 1)))) if isinstance(v.get("vol", 1), (int, float)) else 1.0,
+                             "mute": bool(v.get("mute")), "solo": bool(v.get("solo"))}
+                         for k, v in (mixer or {}).items() if k in BANDX_NAMES and isinstance(v, dict)}
+        (folder / "bandx.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    return target
 
 
 # ---------------------------------------------------------------------------
@@ -2641,7 +2849,7 @@ class Handler(BaseHTTPRequestHandler):
         if "/api/jobs" in (args[0] if args else "") and '"GET' in fmt % args:
             return  # el sondeo de la lista llenaría el registro
         text = fmt % args
-        if "/api/ping" in text or '"GET /media/' in text or '"GET /api/trim/' in text or '"GET /api/edit/' in text:
+        if "/api/ping" in text or '"GET /media/' in text or '"GET /api/trim/' in text or '"GET /api/bandx/job/' in text or '"GET /api/edit/' in text:
             return
         log("HTTP " + (fmt % args))
 
@@ -2758,6 +2966,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(job.public())
             else:
                 self.send_json({"ok": False, "error": "No existe esa edición."}, 404)
+        elif path == "/api/bandx/projects":
+            self.send_json({"ok": True, "folder": str(bandx_folder()), "projects": bandx_projects()})
+        elif path.startswith("/api/bandx/job/"):
+            job = BANDX_JOBS.get(path.rsplit("/", 1)[-1])
+            if job:
+                self.send_json(job.public())
+            else:
+                self.send_json({"ok": False, "error": "No existe esa separación."}, 404)
         elif path.startswith("/api/trim/"):
             job = TRIMS.get(path.rsplit("/", 1)[-1])
             if job:
@@ -3204,6 +3420,40 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True, "media": media_info(source)})
         elif path == "/api/trim":
             self._start_trim(data)
+        elif path == "/api/bandx/start":
+            source = MEDIA.path(str(data.get("token") or ""))
+            if not source or not source.is_file():
+                self.send_json({"ok": False, "error": "El archivo ya no está en su carpeta."}, 404)
+            elif any(job.status == "running" for job in BANDX_JOBS.values()):
+                self.send_json({"ok": False, "error": "Ya hay una separación en curso: espera a que termine."}, 409)
+            else:
+                try:
+                    job = BandXJob(source, [str(x) for x in data.get("stems") or []])
+                except RuntimeError as exc:
+                    self.send_json({"ok": False, "error": str(exc)}, 400)
+                    return
+                BANDX_JOBS[job.id] = job
+                threading.Thread(target=job.run, daemon=True).start()
+                self.send_json({"ok": True, **job.public()})
+        elif re.fullmatch(r"/api/bandx/job/[0-9a-f]{12}/cancel", path):
+            job = BANDX_JOBS.get(path.split("/")[4])
+            if job:
+                job.cancel()
+            self.send_json({"ok": bool(job)})
+        elif path == "/api/bandx/export":
+            try:
+                target = bandx_export(str(data.get("project") or ""), data.get("volumes") if isinstance(data.get("volumes"), dict) else {},
+                                      data.get("mixer") if isinstance(data.get("mixer"), dict) else {})
+                self.send_json({"ok": True, "file": target.name, "token": MEDIA.token_for(target)})
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/bandx/reveal":
+            folder = _bandx_dir(str(data.get("project") or ""))
+            target = folder if folder else bandx_folder()
+            if not target.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+            open_in_explorer(target)
+            self.send_json({"ok": True})
         elif path == "/api/peaks":
             source = MEDIA.path(str(data.get("token") or ""))
             if not source or not source.is_file():
@@ -3539,7 +3789,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def _update_blocker() -> str:
-    trimming = any(job.status == "running" for job in [*TRIMS.values(), *KARAOKE_JOBS.values(), *EDITS.values(), *SUBS_JOBS.values(), *ASR_JOBS.values(), *COMPAT_JOBS.values()])
+    trimming = any(job.status == "running" for job in [*TRIMS.values(), *KARAOKE_JOBS.values(), *EDITS.values(), *SUBS_JOBS.values(), *ASR_JOBS.values(), *COMPAT_JOBS.values(), *BANDX_JOBS.values()])
     return "Espera a que terminen las descargas y recortes." if DOWNLOADS.active() or trimming else ""
 
 
@@ -3553,7 +3803,7 @@ def _idle_watch(server: ThreadingHTTPServer) -> None:
     """Cerrar el servidor si la ventana se cerró y no hay descargas pendientes."""
     while True:
         time.sleep(15)
-        trimming = any(job.status == "running" for job in [*TRIMS.values(), *KARAOKE_JOBS.values(), *EDITS.values(), *SUBS_JOBS.values(), *ASR_JOBS.values()])
+        trimming = any(job.status == "running" for job in [*TRIMS.values(), *KARAOKE_JOBS.values(), *EDITS.values(), *SUBS_JOBS.values(), *ASR_JOBS.values(), *BANDX_JOBS.values()])
         if time.time() - LAST_PING > IDLE_EXIT_SECONDS and not DOWNLOADS.active() and not trimming:
             log("Sin ventana abierta ni descargas: EC-Tube se cierra.")
             threading.Thread(target=server.shutdown, daemon=True).start()
