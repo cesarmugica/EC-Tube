@@ -10,6 +10,8 @@
 #endif
 
 [Setup]
+; Registro del instalador en %TEMP% (Setup Log …txt), para revisar si una actualización no termina
+SetupLogging=yes
 AppId={{B3E1D0C4-7A2F-4E59-9C3B-EC7BE0000001}
 AppName=EC-Tube
 AppVersion={#AppVersion}
@@ -78,11 +80,21 @@ Type: filesandordirs; Name: "{localappdata}\EC-Tube\bin"
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
-var R: Integer;
+var R, I: Integer;
 begin
   if CurStep = ssInstall then
   begin
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM ectube.exe /F', '', SW_HIDE, ewWaitUntilTerminated, R);
+    { 6.1.3: esperar a que de verdad se cierre (con la tarjeta de video en uso tarda unos segundos);
+      si no, sus archivos siguen ocupados, la instalación no se completa y EC-Tube no se vuelve a abrir. }
+    for I := 1 to 60 do
+    begin
+      Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq ectube.exe" /NH | find /I "ectube.exe" >NUL', '', SW_HIDE, ewWaitUntilTerminated, R);
+      if R <> 0 then Break;
+      if I mod 10 = 0 then
+        Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM ectube.exe /F', '', SW_HIDE, ewWaitUntilTerminated, R);
+      Sleep(500);
+    end;
     { Que la copia de yt-dlp se renueve con la del instalador }
     DeleteFile(ExpandConstant('{localappdata}\EC-Tube\bin\yt-dlp.exe'));
   end;

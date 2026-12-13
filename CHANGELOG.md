@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.1.3 — Actualizar sin tropiezos
+- Al actualizar, el instalador espera a que EC-Tube termine de cerrarse antes de copiar los archivos nuevos. Si EC-Tube estaba usando la tarjeta de video, tardaba unos segundos en cerrarse; la actualización no se completaba y EC-Tube no se volvía a abrir.
+- En Windows ya no pueden quedar dos EC-Tube abiertos al mismo tiempo: si ya hay uno, al abrirlo de nuevo solo se muestra su ventana.
+- El registro (ectube.log) ya no se llena de avisos cuando la ventana corta una petición, por ejemplo al adelantar una canción.
+
 ## 6.1.2 — Los separadores ya vienen en el instalador
 - El instalador ya trae los separadores de **voz** e **instrumentos**: Band-X, «quitar voz» y el karaoke funcionan desde el primer uso, sin esperar descargas. El instalador ahora pesa más (unos 380 MB).
 - Band-X: si cierras la ventana a media separación y la vuelves a abrir, EC-Tube regresa a Band-X y sigue mostrando el avance (con su botón Cancelar).

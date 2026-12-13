@@ -16,6 +16,7 @@ import mimetypes
 import os
 import re
 import shutil
+import socket
 import signal
 import subprocess
 import sys
@@ -27,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.1.2"
+APP_VERSION = "6.1.3"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -3813,6 +3814,22 @@ UPDATER = Updater(app="EC-Tube", repo="EC-Tube", tag_prefix="v", current=APP_VER
                   busy=_update_blocker, extra_args=lambda: [f"/LANG={current_language()}"])
 
 
+class AppServer(ThreadingHTTPServer):
+    """6.1.3: en Windows, SO_REUSEADDR deja que OTRO EC-Tube abra el mismo puerto mientras el primero sigue vivo
+    (quedaban dos a la vez). Aquí el puerto es exclusivo: si ya está abierto, el segundo solo muestra la ventana."""
+    allow_reuse_address = not IS_WINDOWS
+
+    def server_bind(self) -> None:
+        if IS_WINDOWS and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+    def handle_error(self, request, client_address) -> None:
+        if isinstance(sys.exc_info()[1], (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
+            return  # la ventana cortó una petición (p. ej. al adelantar una canción): no es un error
+        super().handle_error(request, client_address)
+
+
 def _idle_watch(server: ThreadingHTTPServer) -> None:
     """Cerrar el servidor si la ventana se cerró y no hay descargas pendientes."""
     while True:
@@ -3856,7 +3873,7 @@ def main() -> int:
     url = f"http://127.0.0.1:{port}/"
     handler = type("EcTubeHandler", (Handler,), {"port": port})
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        server = AppServer(("127.0.0.1", port), handler)
     except OSError:
         # Ya está abierto: solo mostrar la ventana.
         if not args.no_browser:
