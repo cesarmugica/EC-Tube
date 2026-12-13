@@ -1,0 +1,73 @@
+# Convierte Demucs de 6 pistas (htdemucs_6s, de Meta, licencia MIT) al formato ONNX que usa EC-Tube (Band-X),
+# y lo publica en un Release aparte («modelos-demucs», marcado como prerelease para que el actualizador lo ignore).
+# Se corre a mano (pestaña Actions → «Modelo Demucs» → Run workflow); no instala nada en tu PC.
+# Usa la versión de Demucs con el STFT/iSTFT fuera de la red, de https://github.com/sevagh/demucs.onnx (MIT).
+name: Modelo Demucs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar PyTorch y Demucs (versión para ONNX)
+        run: |
+          git clone --depth 1 https://github.com/sevagh/demucs.onnx sevagh
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy onnx onnxruntime dora-search einops julius lameenc openunmix pyyaml tqdm
+          python -m pip install -e ./sevagh/demucs-for-onnx --no-deps
+
+      - name: Convertir a ONNX
+        run: python sevagh/scripts/convert-pth-to-onnx.py out --six-source
+
+      - name: Referencia para revisar la versión de EC-Tube (sin PyTorch)
+        run: |
+          python - <<'EOF'
+          import numpy as np, torch, onnxruntime as ort
+          from demucs.pretrained import get_model
+          from demucs.apply import apply_model
+          from demucs.htdemucs import standalone_spec, standalone_magnitude
+          rng = np.random.default_rng(7)
+          sr, n = 44100, 44100 * 20
+          t = np.arange(n) / sr
+          # clip de prueba: ruido rosado suave + tonos (no importa que suene a música: es para comparar números)
+          mix = 0.1 * rng.standard_normal((2, n)) + 0.3 * np.sin(2 * np.pi * 110 * t) + 0.2 * np.sin(2 * np.pi * 440 * t * (1 + 0.01 * np.sin(t)))
+          mix = (mix / np.abs(mix).max() * 0.8).astype(np.float32)
+          model = get_model("htdemucs_6s")
+          core = model.models[0]
+          with torch.no_grad():
+              ref = apply_model(core, torch.from_numpy(mix)[None], shifts=0, split=True, overlap=0.25)[0].numpy()
+          # una sola pasada de la red, para revisar entrada y salida del ONNX
+          L = int(core.segment * core.samplerate)
+          seg = torch.from_numpy(mix[:, :L])[None]
+          mag = standalone_magnitude(standalone_spec(seg))
+          with torch.no_grad():
+              ox, oxt = core(seg, mag)
+          sess = ort.InferenceSession("out/htdemucs_6s.onnx", providers=["CPUExecutionProvider"])
+          print("inputs", [(i.name, i.shape) for i in sess.get_inputs()], "outputs", [(o.name, o.shape) for o in sess.get_outputs()])
+          res = sess.run(None, {sess.get_inputs()[0].name: seg.numpy(), sess.get_inputs()[1].name: mag.numpy()})
+          print("max diff onnx vs torch:", [float(np.abs(a - b.numpy()).max()) for a, b in zip(res, (ox, oxt))])
+          print("sources", model.sources, "segment", core.segment, "L", L)
+          np.savez_compressed("out/htdemucs_6s_ref.npz", mix=mix, ref=ref.astype(np.float32), sources=np.array(model.sources),
+                              seg_mag=mag.numpy(), seg_x=ox.numpy(), seg_xt=oxt.numpy())
+          EOF
+          ls -la out
+          sha256sum out/htdemucs_6s.onnx | tee out/htdemucs_6s.onnx.sha256
+
+      - name: Publicar en el Release «modelos-demucs»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view modelos-demucs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create modelos-demucs -R "$GITHUB_REPOSITORY" --prerelease --title "Modelos de Band-X (no es una versión de EC-Tube)" \
+              --notes "Demucs htdemucs_6s (Meta, licencia MIT) convertido a ONNX para Band-X. EC-Tube lo baja solo la primera vez que separas guitarra o piano."
+          gh release upload modelos-demucs -R "$GITHUB_REPOSITORY" --clobber out/htdemucs_6s.onnx out/htdemucs_6s.onnx.sha256 out/htdemucs_6s_ref.npz
