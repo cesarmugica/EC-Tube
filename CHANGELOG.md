@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.1.4 — Abrir EC-Tube justo después de cerrarlo
+- Ajuste a lo de la 6.1.3: si abres EC-Tube justo después de cerrarlo (o justo al terminar una actualización), espera unos segundos a que el anterior suelte el puerto en vez de quedarse sin abrir. Sigue sin poder haber dos EC-Tube a la vez.
+
 ## 6.1.3 — Actualizar sin tropiezos
 - Al actualizar, el instalador espera a que EC-Tube termine de cerrarse antes de copiar los archivos nuevos. Si EC-Tube estaba usando la tarjeta de video, tardaba unos segundos en cerrarse; la actualización no se completaba y EC-Tube no se volvía a abrir.
 - En Windows ya no pueden quedar dos EC-Tube abiertos al mismo tiempo: si ya hay uno, al abrirlo de nuevo solo se muestra su ventana.

@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.1.3"
+APP_VERSION = "6.1.4"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -3814,22 +3814,6 @@ UPDATER = Updater(app="EC-Tube", repo="EC-Tube", tag_prefix="v", current=APP_VER
                   busy=_update_blocker, extra_args=lambda: [f"/LANG={current_language()}"])
 
 
-class AppServer(ThreadingHTTPServer):
-    """6.1.3: en Windows, SO_REUSEADDR deja que OTRO EC-Tube abra el mismo puerto mientras el primero sigue vivo
-    (quedaban dos a la vez). Aquí el puerto es exclusivo: si ya está abierto, el segundo solo muestra la ventana."""
-    allow_reuse_address = not IS_WINDOWS
-
-    def server_bind(self) -> None:
-        if IS_WINDOWS and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
-            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
-
-    def handle_error(self, request, client_address) -> None:
-        if isinstance(sys.exc_info()[1], (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
-            return  # la ventana cortó una petición (p. ej. al adelantar una canción): no es un error
-        super().handle_error(request, client_address)
-
-
 def _idle_watch(server: ThreadingHTTPServer) -> None:
     """Cerrar el servidor si la ventana se cerró y no hay descargas pendientes."""
     while True:
@@ -3859,6 +3843,45 @@ def _selftest_asr() -> int:
         return 1
 
 
+class AppServer(ThreadingHTTPServer):
+    """En Windows, SO_REUSEADDR (lo que activa ThreadingHTTPServer) deja que OTRA copia de la app abra el mismo
+    puerto mientras la primera sigue viva, y quedaban dos a la vez. Sin él, el segundo no puede abrirlo."""
+    allow_reuse_address = os.name != "nt"
+
+    def handle_error(self, request, client_address) -> None:
+        if isinstance(sys.exc_info()[1], (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
+            return  # la ventana cortó una petición (cerró, recargó o adelantó un audio): no es un error
+        super().handle_error(request, client_address)
+
+
+def _port_answers(port: int) -> bool:
+    """¿Hay una copia viva de la app en ese puerto? (cualquier respuesta HTTP cuenta)."""
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3):  # noqa: S310
+            return True
+    except urllib.error.HTTPError:
+        return True
+    except OSError:
+        return False
+
+
+def _open_server(port: int, handler):
+    """Abre el puerto. Si está ocupado y nadie contesta (una copia que se está cerrando), reintenta unos segundos."""
+    import time as _time
+
+    for attempt in range(20):
+        try:
+            return AppServer(("127.0.0.1", port), handler)
+        except OSError:
+            if attempt == 0 and _port_answers(port):
+                return None  # ya está abierta: solo mostrar su ventana
+            _time.sleep(0.5)
+    return None
+
+
 def main() -> int:
     if os.environ.get("ECTUBE_SELFTEST_ASR"):
         return _selftest_asr()
@@ -3872,9 +3895,8 @@ def main() -> int:
     port = args.port or int(CONFIG.get("port") or DEFAULT_PORT)
     url = f"http://127.0.0.1:{port}/"
     handler = type("EcTubeHandler", (Handler,), {"port": port})
-    try:
-        server = AppServer(("127.0.0.1", port), handler)
-    except OSError:
+    server = _open_server(port, handler)
+    if server is None:
         # Ya está abierto: solo mostrar la ventana.
         if not args.no_browser:
             open_app_window(url)
