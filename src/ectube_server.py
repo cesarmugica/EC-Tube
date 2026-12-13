@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.1.1"
+APP_VERSION = "6.1.2"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -857,6 +857,7 @@ class BandXJob:
         self.cancelled = False
         self.project: dict | None = None
         self.folder: Path | None = None
+        self.dl: list | None = None  # MB bajados / MB en total, mientras se baja el separador
 
     def cancel(self) -> None:
         self.cancelled = True
@@ -898,8 +899,9 @@ class BandXJob:
         for n, kind in enumerate(passes):
             self.stem, base = ("voice" if kind == "voice" else "band"), 2 + n * share
 
-            def model_progress(fraction: float, base=base) -> None:
+            def model_progress(fraction: float, got: int = 0, size: int = 0, base=base) -> None:
                 self.phase, self.percent = "model", base + fraction * share * 0.2
+                self.dl = [round(got / 1e6), round(size / 1e6)] if size else None
 
             def separate_progress(fraction: float, base=base) -> None:
                 self.phase, self.percent = "separate", base + share * 0.2 + fraction * share * 0.8
@@ -956,7 +958,8 @@ class BandXJob:
 
     def public(self) -> dict:
         return {"id": self.id, "status": self.status, "percent": round(self.percent, 1), "error": self.error,
-                "phase": self.phase, "stem": self.stem, "stems": self.stems, "project": self.project}
+                "phase": self.phase, "stem": self.stem, "stems": self.stems, "project": self.project, "dl": self.dl,
+                "song": self.source.stem}
 
 
 BANDX_JOBS: dict[str, BandXJob] = {}
@@ -2976,6 +2979,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": False, "error": "No existe esa edición."}, 404)
         elif path == "/api/bandx/projects":
             self.send_json({"ok": True, "folder": str(bandx_folder()), "projects": bandx_projects()})
+        elif path == "/api/bandx/active":  # si cerraste la ventana a media separación, al volver la sigues viendo
+            job = next((j for j in BANDX_JOBS.values() if j.status == "running"), None)
+            self.send_json({"ok": True, "job": job.public() if job else None})
         elif path.startswith("/api/bandx/job/"):
             job = BANDX_JOBS.get(path.rsplit("/", 1)[-1])
             if job:

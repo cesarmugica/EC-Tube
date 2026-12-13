@@ -54,6 +54,19 @@ if (-not (Test-Path (Join-Path $cache 'deno.exe'))) {
   $x = Get-Zip $denoUrl 'Deno'
   Copy-Item (Join-Path $x 'deno.exe') (Join-Path $cache 'deno.exe') -Force
 }
+# Separadores (quitar voz, karaoke y Band-X): van dentro del instalador para no bajarlos la primera vez.
+$models = @(
+  @{ Name = 'Kim_Vocal_2.onnx'; Url = 'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Vocal_2.onnx'; Sha = 'ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b' },
+  @{ Name = 'htdemucs_6s.onnx'; Url = 'https://github.com/cesarmugica/EC-Tube/releases/download/modelos-demucs/htdemucs_6s.onnx'; Sha = 'd5bfc785f2be7918d39f6d13c730f10972041db4c7ae814e1f7d596eb494d20a' }
+)
+foreach ($m in $models) {
+  $file = Join-Path $cache $m.Name
+  if (-not (Test-Path $file) -or (Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -ne $m.Sha) {
+    Write-Host "Descargando $($m.Name)..."
+    Invoke-WebRequest -Uri $m.Url -OutFile $file
+    if ((Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -ne $m.Sha) { throw "$($m.Name) no coincide con su huella SHA-256." }
+  }
+}
 Write-Host 'Descargando yt-dlp (siempre la última)...'
 Invoke-WebRequest -Uri $ytdlpUrl -OutFile (Join-Path $cache 'yt-dlp.exe')
 
@@ -91,6 +104,9 @@ Invoke-Checked $python ($pythonArgs + @(
 ))
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 foreach ($exe in 'yt-dlp.exe', 'deno.exe', 'ffmpeg.exe', 'ffprobe.exe') { Copy-Item (Join-Path $cache $exe) (Join-Path $binDir $exe) -Force }
+$modelDir = Join-Path $appDir 'models'
+New-Item -ItemType Directory -Force -Path $modelDir | Out-Null
+foreach ($m in $models) { Copy-Item (Join-Path $cache $m.Name) (Join-Path $modelDir $m.Name) -Force }
 
 # FFmpeg debe traer zscale (para pasar los videos HDR del iPhone a colores normales).
 $filters = & (Join-Path $binDir 'ffmpeg.exe') -hide_banner -filters 2>&1 | Out-String

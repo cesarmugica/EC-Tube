@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -29,8 +30,19 @@ OVERLAP = 0.25
 STEM_MODELS = {"voice": ("Kim_Vocal_2.onnx", MODEL_SHA256, N_FFT, DIM_F, DIM_T)}  # (los instrumentos: Demucs, abajo)
 
 
+# 6.1.2: el instalador ya trae los separadores (carpeta «models» junto a ectube.exe): no se bajan la primera vez.
+BUNDLED = Path(sys.executable).parent / "models" if getattr(sys, "frozen", False) else None
+
+
+def bundled(name: str) -> Path | None:
+    path = BUNDLED / name if BUNDLED else None
+    return path if path and path.is_file() and path.stat().st_size > 10_000_000 else None
+
+
 def ensure_model(folder: Path, progress=None, cancelled=None, stem: str = "voice") -> Path:
     name, sha, *_ = STEM_MODELS[stem]
+    if found := bundled(name):
+        return found
     target = folder / name
     if target.is_file() and target.stat().st_size > 10_000_000:
         return target
@@ -164,24 +176,37 @@ D_NFFT, D_HOP, D_SEGMENT, D_OVERLAP = 4096, 1024, 343980, 0.25
 
 
 def ensure_demucs(folder: Path, progress=None, cancelled=None) -> Path:
+    """Baja el modelo la primera vez. Si se cortó (cerraste EC-Tube, se fue el internet), sigue donde se quedó."""
+    if found := bundled(DEMUCS_FILE):
+        return found
     target = folder / DEMUCS_FILE
     if target.is_file() and target.stat().st_size > 10_000_000:
         return target
     folder.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".part")
+    have = tmp.stat().st_size if tmp.is_file() else 0
+    headers = {"User-Agent": "EC-Tube"}
+    if have:
+        headers["Range"] = f"bytes={have}-"
+    request = urllib.request.Request(DEMUCS_URL, headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+        resumed = have and response.status == 206
+        if not resumed:
+            have = 0
+        size = have + int(response.headers.get("Content-Length") or 0)
+        got = have
+        with tmp.open("ab" if resumed else "wb") as out:
+            while chunk := response.read(256 * 1024):
+                if cancelled and cancelled():
+                    raise InterruptedError("cancelado")
+                out.write(chunk)
+                got += len(chunk)
+                if progress and size:
+                    progress(got / size, got, size)
     digest = hashlib.sha256()
-    request = urllib.request.Request(DEMUCS_URL, headers={"User-Agent": "EC-Tube"})
-    with urllib.request.urlopen(request, timeout=60) as response, tmp.open("wb") as out:  # noqa: S310
-        size = int(response.headers.get("Content-Length") or 0)
-        got = 0
-        while chunk := response.read(256 * 1024):
-            if cancelled and cancelled():
-                raise InterruptedError("cancelado")
-            out.write(chunk)
-            digest.update(chunk)
-            got += len(chunk)
-            if progress and size:
-                progress(got / size)
+    with tmp.open("rb") as f:
+        while block := f.read(1024 * 1024):
+            digest.update(block)
     if DEMUCS_SHA256 and digest.hexdigest() != DEMUCS_SHA256:
         tmp.unlink(missing_ok=True)
         raise RuntimeError("El separador se descargó mal. Vuelve a intentar.")

@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.1.2 — Los separadores ya vienen en el instalador
+- El instalador ya trae los separadores de **voz** e **instrumentos**: Band-X, «quitar voz» y el karaoke funcionan desde el primer uso, sin esperar descargas. El instalador ahora pesa más (unos 380 MB).
+- Band-X: si cierras la ventana a media separación y la vuelves a abrir, EC-Tube regresa a Band-X y sigue mostrando el avance (con su botón Cancelar).
+- Si algún separador llegara a bajarse y se corta (se fue el internet o cerraste EC-Tube), ahora sigue donde se quedó y muestra cuántos MB lleva.
+
 ## 6.1.1 — Band-X más ordenado
 - En «Qué separar», las pistas ahora van en lista, una debajo de otra y en el mismo orden en que salen en el mezclador.
 
