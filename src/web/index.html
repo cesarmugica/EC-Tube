@@ -410,7 +410,9 @@
     .bx-lib li.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); }
     .bx-chosen { margin: 10px 2px 0; color: var(--muted); font-size: .9rem; }
     .bx-chosen b { color: var(--text); }
-    .bx-stems { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 6px; }
+    .bx-stems { display: grid; margin-top: 6px; }  /* una debajo de otra, en el mismo orden que el mezclador */
+    .bx-stems label { padding: 9px 4px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--text); }
+    .bx-stems label:last-child { border-bottom: 0; }
     .bx-help { font-size: .84rem; margin: 10px 2px 0; color: var(--muted); }
     .bx-status { font-size: .88rem; color: var(--muted); }
     .bx-proj { color: var(--muted); font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }

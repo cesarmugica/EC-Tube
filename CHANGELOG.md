@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.1.1 — Band-X más ordenado
+- En «Qué separar», las pistas ahora van en lista, una debajo de otra y en el mismo orden en que salen en el mezclador.
+
 ## 6.1.0 — 🎸 Band-X: guitarra y piano por separado
 - Band-X ahora separa también **🎸 guitarra** y **🎹 piano y teclados**, además de 🎤 voz, 🥁 batería, 🎻 bajo y 🎶 otros (metales, cuerdas, efectos…).
 - Los instrumentos salen de **Demucs de 6 pistas** (de Meta) en una sola pasada; la voz, del mismo separador de «quitar voz».
