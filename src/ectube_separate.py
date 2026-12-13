@@ -26,15 +26,7 @@ RATE = 44100
 OVERLAP = 0.25
 
 
-# Band-X (6.0.0): un modelo por instrumento (MDX-Net de KUIELab, de la misma colección de UVR).
-# (archivo, huella SHA-256, n_fft, dim_f, dim_t); la voz usa Kim Vocal 2 (el de arriba).
-_UVR = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/"
-STEM_MODELS = {
-    "voice": ("Kim_Vocal_2.onnx", MODEL_SHA256, N_FFT, DIM_F, DIM_T),
-    "drums": ("kuielab_a_drums.onnx", "40f586b7091934dd6f5563f0cba8f14bad57ce88440da1098bf388ea716c2901", 4096, 2048, 512),
-    "bass": ("kuielab_a_bass.onnx", "0c3e77b9963185b1ea6bb46a4b8924137d9370fc1ccdefec7b1b416ef550dcaa", 16384, 2048, 512),
-    "other": ("kuielab_a_other.onnx", "7b67a1dcb5f232153528c59960b4c7bf8dc736b8114de360af0e719633f53358", 8192, 2048, 512),
-}
+STEM_MODELS = {"voice": ("Kim_Vocal_2.onnx", MODEL_SHA256, N_FFT, DIM_F, DIM_T)}  # (los instrumentos: Demucs, abajo)
 
 
 def ensure_model(folder: Path, progress=None, cancelled=None, stem: str = "voice") -> Path:
@@ -42,7 +34,7 @@ def ensure_model(folder: Path, progress=None, cancelled=None, stem: str = "voice
     target = folder / name
     if target.is_file() and target.stat().st_size > 10_000_000:
         return target
-    url = MODEL_URL if stem == "voice" else _UVR + name
+    url = MODEL_URL
     folder.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".part")
     digest = hashlib.sha256()
@@ -157,3 +149,140 @@ class MDX:
         return out * peak
 
 
+
+
+# ---------------------------------------------------------------------------
+# Band-X 6.1.0: Demucs de 6 pistas (htdemucs_6s, Meta, MIT) en ONNX, para guitarra y piano.
+# La red se convirtió sin su STFT/iSTFT (como en github.com/sevagh/demucs.onnx); aquí se hacen con numpy,
+# igual que torch.stft/istft (normalized=True, center=True), y se aplica por tramos como demucs.apply_model.
+# ---------------------------------------------------------------------------
+DEMUCS_URL = "https://github.com/cesarmugica/EC-Tube/releases/download/modelos-demucs/htdemucs_6s.onnx"
+DEMUCS_FILE = "htdemucs_6s.onnx"
+DEMUCS_SHA256 = "d5bfc785f2be7918d39f6d13c730f10972041db4c7ae814e1f7d596eb494d20a"  # la que publicó la conversión
+DEMUCS_SOURCES = ("drums", "bass", "other", "vocals", "guitar", "piano")
+D_NFFT, D_HOP, D_SEGMENT, D_OVERLAP = 4096, 1024, 343980, 0.25
+
+
+def ensure_demucs(folder: Path, progress=None, cancelled=None) -> Path:
+    target = folder / DEMUCS_FILE
+    if target.is_file() and target.stat().st_size > 10_000_000:
+        return target
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".part")
+    digest = hashlib.sha256()
+    request = urllib.request.Request(DEMUCS_URL, headers={"User-Agent": "EC-Tube"})
+    with urllib.request.urlopen(request, timeout=60) as response, tmp.open("wb") as out:  # noqa: S310
+        size = int(response.headers.get("Content-Length") or 0)
+        got = 0
+        while chunk := response.read(256 * 1024):
+            if cancelled and cancelled():
+                raise InterruptedError("cancelado")
+            out.write(chunk)
+            digest.update(chunk)
+            got += len(chunk)
+            if progress and size:
+                progress(got / size)
+    if DEMUCS_SHA256 and digest.hexdigest() != DEMUCS_SHA256:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("El separador se descargó mal. Vuelve a intentar.")
+    tmp.replace(target)
+    return target
+
+
+class Demucs6:
+    def __init__(self, model_path: str, session=None) -> None:
+        if session is None:
+            import onnxruntime as ort
+
+            available = ort.get_available_providers()
+            providers = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in available]
+            options = ort.SessionOptions()
+            options.log_severity_level = 3
+            options.enable_mem_pattern = False
+            options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            try:
+                session = ort.InferenceSession(model_path, providers=providers, sess_options=options)
+            except Exception:  # noqa: BLE001
+                session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"], sess_options=options)
+        self.session = session
+        self.providers = list(getattr(session, "get_providers", lambda: [])())
+        self.inputs = [i.name for i in session.get_inputs()]
+        n = np.arange(D_NFFT)
+        self.window = (0.5 - 0.5 * np.cos(2 * np.pi * n / D_NFFT)).astype(np.float32)
+
+    def _stft(self, x: np.ndarray) -> np.ndarray:
+        """torch.stft(n_fft=4096, hop=1024, hann, normalized, center, reflect): (C, L) → (C, 2049, frames) complejo."""
+        half = D_NFFT // 2
+        padded = np.pad(x, ((0, 0), (half, half)), mode="reflect")
+        frames = 1 + (padded.shape[1] - D_NFFT) // D_HOP
+        idx = np.arange(D_NFFT)[None, :] + D_HOP * np.arange(frames)[:, None]
+        spec = np.fft.rfft(padded[:, idx] * self.window, axis=-1) / np.sqrt(D_NFFT)
+        return spec.transpose(0, 2, 1)
+
+    def _istft(self, z: np.ndarray, length: int) -> np.ndarray:
+        """torch.istft(normalized, center, length): (..., 2049, frames) → (..., length)."""
+        frames = z.shape[-1]
+        chunks = np.fft.irfft(np.moveaxis(z, -1, -2) * np.sqrt(D_NFFT), n=D_NFFT, axis=-1) * self.window  # (..., frames, n)
+        total = D_NFFT + D_HOP * (frames - 1)
+        out = np.zeros((*z.shape[:-2], total), np.float64)
+        norm = np.zeros(total, np.float64)
+        w2 = self.window.astype(np.float64) ** 2
+        for i in range(frames):
+            out[..., i * D_HOP:i * D_HOP + D_NFFT] += chunks[..., i, :]
+            norm[i * D_HOP:i * D_HOP + D_NFFT] += w2
+        half = D_NFFT // 2
+        out = out[..., half:] / np.maximum(norm[half:], 1e-11)
+        if out.shape[-1] < length:
+            out = np.concatenate([out, np.zeros((*out.shape[:-1], length - out.shape[-1]))], -1)
+        return out[..., :length].astype(np.float32)
+
+    def _spec(self, x: np.ndarray) -> np.ndarray:  # standalone_spec
+        le = -(-x.shape[-1] // D_HOP)
+        pad = D_HOP // 2 * 3
+        x = np.pad(x, ((0, 0), (pad, pad + le * D_HOP - x.shape[-1])), mode="reflect")
+        return self._stft(x)[:, :-1, :][..., 2:2 + le]
+
+    def _ispec(self, z: np.ndarray, length: int) -> np.ndarray:  # standalone_ispec
+        z = np.pad(z, [(0, 0)] * (z.ndim - 2) + [(0, 1), (2, 2)])
+        pad = D_HOP // 2 * 3
+        le = D_HOP * -(-length // D_HOP) + 2 * pad
+        return self._istft(z, le)[..., pad:pad + length]
+
+    def _segment(self, chunk: np.ndarray) -> np.ndarray:
+        """Una pasada de la red: (2, D_SEGMENT) → (6, 2, D_SEGMENT)."""
+        z = self._spec(chunk)                                                  # (2, 2048, T)
+        mag = np.stack([z.real, z.imag], 1).reshape(1, 4, *z.shape[1:]).astype(np.float32)
+        out_x, out_xt = self.session.run(None, {self.inputs[0]: chunk[None].astype(np.float32), self.inputs[1]: mag})
+        s = out_x.shape[1]
+        m = out_x[0].reshape(s, -1, 2, *out_x.shape[-2:])                     # (6, 2, re/im, F, T)
+        spec = self._ispec(m[:, :, 0] + 1j * m[:, :, 1], D_SEGMENT)
+        return out_xt[0] + spec
+
+    def separate(self, mix: np.ndarray, progress=None, cancelled=None) -> dict:
+        """mix: (2, L) float32 → {fuente: (2, L)} para drums, bass, other, vocals, guitar y piano."""
+        length = mix.shape[-1]
+        stride = int((1 - D_OVERLAP) * D_SEGMENT)
+        weight = np.concatenate([np.arange(1, D_SEGMENT // 2 + 1), np.arange(D_SEGMENT - D_SEGMENT // 2, 0, -1)]).astype(np.float32)
+        weight /= weight.max()
+        out = np.zeros((len(DEMUCS_SOURCES), 2, length), np.float32)
+        total_w = np.zeros(length, np.float32)
+        offsets = list(range(0, length, stride))
+        for n, offset in enumerate(offsets):
+            if cancelled and cancelled():
+                raise InterruptedError("cancelado")
+            if progress:
+                progress(n / len(offsets))
+            size = min(D_SEGMENT, length - offset)
+            delta = D_SEGMENT - size  # como TensorChunk.padded: el tramo centrado, con audio real alrededor si hay
+            start = offset - delta // 2
+            a, b = max(0, start), min(length, start + D_SEGMENT)
+            chunk = np.pad(mix[:, a:b], ((0, 0), (a - start, start + D_SEGMENT - b)))
+            res = self._segment(chunk)
+            if delta:  # center_trim
+                res = res[..., delta // 2:delta // 2 + size]
+            out[..., offset:offset + size] += weight[:size] * res
+            total_w[offset:offset + size] += weight[:size]
+        if progress:
+            progress(1.0)
+        out /= np.maximum(total_w, 1e-8)
+        return dict(zip(DEMUCS_SOURCES, out))

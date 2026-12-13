@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.1.0 — 🎸 Band-X: guitarra y piano por separado
+- Band-X ahora separa también **🎸 guitarra** y **🎹 piano y teclados**, además de 🎤 voz, 🥁 batería, 🎻 bajo y 🎶 otros (metales, cuerdas, efectos…).
+- Los instrumentos salen de **Demucs de 6 pistas** (de Meta) en una sola pasada; la voz, del mismo separador de «quitar voz».
+- Con tarjeta de video tarda muy poco. La primera vez se bajan los separadores (unos 180 MB en total).
+
 ## 6.0.0 — 🎸 Band-X: separa la canción en pistas
 - Nueva pestaña **🎸 Band-X** (antes del Reproductor): eliges una canción y la separa en **🎤 voz, 🥁 batería, 🎸 bajo y 🎹 otros** (guitarras, teclados y demás). Puedes elegir solo algunas: lo que no elijas queda junto en **🎼 Lo demás**.
 - **Mezclador**: cada pista con su volumen (de 0 a 150%), **🔇 silenciar** y **🎧 solo**, y un medidor que muestra lo que está sonando. Todas se tocan juntas y sincronizadas: baja una pista a cero y escuchas la canción sin ella (por ejemplo, sin batería para practicar).

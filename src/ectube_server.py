@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.0.0"
+APP_VERSION = "6.1.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -789,8 +789,10 @@ TRIMS: dict[str, TrimJob] = {}
 # ---------------------------------------------------------------------------
 # 🎸 Band-X (6.0.0): separar una canción en pistas (voz, batería, bajo, otros) y mezclarlas a tu gusto
 # ---------------------------------------------------------------------------
-BANDX_STEMS = ("voice", "drums", "bass", "other")  # en este orden; lo que no elijas queda en «rest»
+# 6.1.0: la voz con Kim Vocal 2 (el de «quitar voz») y los instrumentos con Demucs de 6 pistas (una sola pasada)
+BANDX_STEMS = ("voice", "drums", "bass", "guitar", "piano", "other")  # en este orden; lo que no elijas queda en «rest»
 BANDX_NAMES = {"voice": ("Voz", "Vocals"), "drums": ("Batería", "Drums"), "bass": ("Bajo", "Bass"),
+               "guitar": ("Guitarra", "Guitar"), "piano": ("Piano y teclados", "Piano and keys"),
                "other": ("Otros", "Other"), "rest": ("Lo demás", "The rest")}
 BANDX_SEPARATORS: dict[str, object] = {}
 BANDX_LOCK = threading.Lock()
@@ -800,18 +802,18 @@ def bandx_folder() -> Path:
     return Path(CONFIG["audio_edited_folder"]) / "Band-X"
 
 
-def _bandx_separator(stem: str, progress, cancelled):
-    from ectube_separate import MDX, STEM_MODELS, ensure_model
+def _bandx_separator(kind: str, progress, cancelled):
+    """kind: «voice» (Kim Vocal 2, el mismo de quitar voz) o «band» (Demucs de 6 pistas). Se bajan la primera vez."""
+    from ectube_separate import Demucs6, ensure_demucs
 
+    if kind == "voice":
+        return _separator(progress, cancelled)
     with BANDX_LOCK:
-        if stem not in BANDX_SEPARATORS:
-            if stem == "voice" and SEPARATOR["mdx"] is not None:
-                BANDX_SEPARATORS[stem] = SEPARATOR["mdx"]  # el de «quitar voz» ya cargado
-            else:
-                _, _, n_fft, dim_f, dim_t = STEM_MODELS[stem]
-                model = ensure_model(HOME / "models", progress=progress, cancelled=cancelled, stem=stem)
-                BANDX_SEPARATORS[stem] = MDX(str(model), n_fft=n_fft, dim_f=dim_f, dim_t=dim_t)
-        return BANDX_SEPARATORS[stem]
+        if kind not in BANDX_SEPARATORS:
+            model = ensure_demucs(HOME / "models", progress=progress, cancelled=cancelled)
+            BANDX_SEPARATORS[kind] = Demucs6(str(model))
+            log("Band-X listo en: " + ", ".join(BANDX_SEPARATORS[kind].providers))
+        return BANDX_SEPARATORS[kind]
 
 
 def _bandx_project(folder: Path) -> dict | None:
@@ -890,22 +892,28 @@ class BandXJob:
         if duration > 30 * 60:
             raise RuntimeError("Para separar en pistas, la canción debe durar máximo 30 minutos.")
         self.percent = 2.0
-        share = 90 / len(self.stems)
+        passes = (["voice"] if "voice" in self.stems else []) + (["band"] if any(k != "voice" for k in self.stems) else [])
+        share = 90 / len(passes)
         results = {}
-        for n, stem in enumerate(self.stems):
-            self.stem, base = stem, 2 + n * share
+        for n, kind in enumerate(passes):
+            self.stem, base = ("voice" if kind == "voice" else "band"), 2 + n * share
 
             def model_progress(fraction: float, base=base) -> None:
-                self.phase, self.percent = "model", base + fraction * share * 0.15
+                self.phase, self.percent = "model", base + fraction * share * 0.2
 
             def separate_progress(fraction: float, base=base) -> None:
-                self.phase, self.percent = "separate", base + share * 0.15 + fraction * share * 0.85
+                self.phase, self.percent = "separate", base + share * 0.2 + fraction * share * 0.8
 
-            separator = _bandx_separator(stem, model_progress, lambda: self.cancelled)
+            separator = _bandx_separator(kind, model_progress, lambda: self.cancelled)
             self.phase = "separate"
-            results[stem] = separator.vocals(mix, progress=separate_progress, cancelled=lambda: self.cancelled)
+            if kind == "voice":
+                results["voice"] = separator.vocals(mix, progress=separate_progress, cancelled=lambda: self.cancelled)
+            else:
+                parts = separator.separate(mix, progress=separate_progress, cancelled=lambda: self.cancelled)
+                results.update({k: parts[k] for k in self.stems if k != "voice"})
             if self.cancelled:
                 return
+        results = {k: results[k] for k in self.stems}
         if len(self.stems) < len(BANDX_STEMS):  # lo que no se eligió: la mezcla menos lo separado
             results["rest"] = mix - sum(results.values())
         self.phase, self.percent = "save", 93.0

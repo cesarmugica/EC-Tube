@@ -414,7 +414,7 @@
     .bx-help { font-size: .84rem; margin: 10px 2px 0; color: var(--muted); }
     .bx-status { font-size: .88rem; color: var(--muted); }
     .bx-proj { color: var(--muted); font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
-    .bx-track { display: grid; grid-template-columns: 150px 44px 44px minmax(0, 1fr) 52px; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+    .bx-track { display: grid; grid-template-columns: 185px 44px 44px minmax(0, 1fr) 52px; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
     .bx-track:last-child { border-bottom: 0; }
     .bx-track .tname { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bx-track button { padding: 6px 0; width: 44px; }
@@ -690,10 +690,12 @@
         <div class="bx-stems">
           <label class="check"><input type="checkbox" data-stem="voice" checked> 🎤 Voz</label>
           <label class="check"><input type="checkbox" data-stem="drums" checked> 🥁 Batería</label>
-          <label class="check"><input type="checkbox" data-stem="bass" checked> 🎸 Bajo</label>
-          <label class="check"><input type="checkbox" data-stem="other" checked> 🎹 Otros (guitarras, teclados y demás)</label>
+          <label class="check"><input type="checkbox" data-stem="bass" checked> 🎻 Bajo</label>
+          <label class="check"><input type="checkbox" data-stem="guitar" checked> 🎸 Guitarra</label>
+          <label class="check"><input type="checkbox" data-stem="piano" checked> 🎹 Piano y teclados</label>
+          <label class="check"><input type="checkbox" data-stem="other" checked> 🎶 Otros (lo demás: metales, cuerdas, efectos…)</label>
         </div>
-        <p class="muted bx-help">Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se baja el separador de cada instrumento (unos 30 MB cada uno). Se hace todo en tu PC: puede tardar varios minutos por canción.</p>
+        <p class="muted bx-help">Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se bajan los separadores (unos 180 MB). Se hace todo en tu PC: con tarjeta de video tarda poco; sin ella, unos minutos por canción.</p>
         <div class="row" style="margin-top:12px;gap:10px">
           <button id="bxStart" type="button" disabled>🎛 Separar en pistas</button>
           <button class="secondary" id="bxCancel" type="button" hidden>✖ Cancelar</button>
@@ -1214,6 +1216,9 @@
     const LANG = document.documentElement.lang === 'en' ? 'en' : 'es';
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      '🎻 Bajo': '🎻 Bass', '🎸 Guitarra': '🎸 Guitar', '🎹 Piano y teclados': '🎹 Piano and keys', '🎶 Otros (lo demás: metales, cuerdas, efectos…)': '🎶 Other (the rest: brass, strings, effects…)',
+      'Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se bajan los separadores (unos 180 MB). Se hace todo en tu PC: con tarjeta de video tarda poco; sin ella, unos minutos por canción.': "Whatever you don't pick stays together in a “🎼 The rest” track. The first time, the separators are downloaded (about 180 MB). Everything runs on your PC: with a graphics card it's quick; without one, a few minutes per song.",
+      'Guitarra': 'Guitar', 'Piano y teclados': 'Piano and keys', 'Instrumentos': 'Instruments',
       '✖ Cancelar': '✖ Cancel', '📂 Abrir carpeta': '📂 Open folder',
       '🎸 Band-X': '🎸 Band-X',
       '1 · La canción': '1 · The song',
@@ -1223,8 +1228,6 @@
       '🎤 Voz': '🎤 Vocals',
       '🥁 Batería': '🥁 Drums',
       '🎸 Bajo': '🎸 Bass',
-      '🎹 Otros (guitarras, teclados y demás)': '🎹 Other (guitars, keys and the rest)',
-      'Lo que no elijas queda junto en una pista «🎼 Lo demás». La primera vez se baja el separador de cada instrumento (unos 30 MB cada uno). Se hace todo en tu PC: puede tardar varios minutos por canción.': "Whatever you don't pick stays together in a “🎼 The rest” track. The first time, each instrument's separator is downloaded (about 30 MB each). Everything runs on your PC: it can take several minutes per song.",
       '🎛 Separar en pistas': '🎛 Split into tracks',
       '3 · Mezclador': '3 · Mixer',
       'Cuando separes una canción (o abras una de abajo), aquí aparece cada pista con su volumen.': 'When you split a song (or open one below), each track shows up here with its own volume.',
@@ -4525,8 +4528,8 @@
     });
 
     // ---------- 🎸 Band-X: separar en pistas y mezclarlas ----------
-    const BX_ICON = {voice: '🎤', drums: '🥁', bass: '🎸', other: '🎹', rest: '🎼'};
-    const BX_NAME = {voice: 'Voz', drums: 'Batería', bass: 'Bajo', other: 'Otros', rest: 'Lo demás'};
+    const BX_ICON = {voice: '🎤', drums: '🥁', bass: '🎻', guitar: '🎸', piano: '🎹', other: '🎶', rest: '🎼'};
+    const BX_NAME = {voice: 'Voz', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarra', piano: 'Piano y teclados', other: 'Otros', rest: 'Lo demás', band: 'Instrumentos'};
     const BX_PHASE = {audio: 'Leyendo el audio…', model: 'Bajando el separador de {0} (solo la primera vez)…', separate: 'Separando: {0}…', save: 'Guardando las pistas…'};
     const BandX = {
       ready: false, where: 'downloads', loaded: {}, chosen: null, job: null, timer: null,
