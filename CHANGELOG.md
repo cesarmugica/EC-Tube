@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.1.5 — Band-X en computadoras sencillas
+- Si la tarjeta de video (sobre todo las integradas) no puede con el separador a media separación, EC-Tube sigue con el procesador en lugar de detenerse con un error raro como «'utf-8' codec can't decode byte…». Tarda más, pero termina. Aplica a Band-X, «quitar voz» y karaoke.
+
 ## 6.1.4 — Abrir EC-Tube justo después de cerrarlo
 - Ajuste a lo de la 6.1.3: si abres EC-Tube justo después de cerrarlo (o justo al terminar una actualización), espera unos segundos a que el anterior suelte el puerto en vez de quedarse sin abrir. Sigue sin poder haber dos EC-Tube a la vez.
 

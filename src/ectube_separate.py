@@ -69,9 +69,36 @@ def ensure_model(folder: Path, progress=None, cancelled=None, stem: str = "voice
     return target
 
 
+LOG = print  # el servidor lo cambia por su registro
+
+
+def cpu_session(model_path: str):
+    """Una sesión solo con el procesador (cuando la tarjeta de video no puede con el modelo)."""
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    options.log_severity_level = 3
+    return ort.InferenceSession(model_path, providers=["CPUExecutionProvider"], sess_options=options)
+
+
+def run_safe(owner, feeds: dict):
+    """session.run, y si la tarjeta de video falla a media separación (en tarjetas integradas pasa: poca memoria,
+    o un error de Windows que ni siquiera se puede leer, como «'utf-8' codec can't decode…»), seguir con el procesador."""
+    try:
+        return owner.session.run(None, feeds)
+    except Exception as exc:  # noqa: BLE001
+        if "DmlExecutionProvider" not in owner.providers or not getattr(owner, "model_path", ""):
+            raise
+        LOG(f"La tarjeta de video no pudo con el separador ({type(exc).__name__}); sigo con el procesador.")
+        owner.session = cpu_session(owner.model_path)
+        owner.providers = ["CPUExecutionProvider"]
+        return owner.session.run(None, feeds)
+
+
 class MDX:
     def __init__(self, model_path: str, session=None, n_fft: int = N_FFT, dim_f: int = DIM_F, dim_t: int = DIM_T, hop: int = HOP) -> None:
         self.n_fft, self.dim_f, self.dim_t, self.hop = n_fft, dim_f, dim_t, hop  # cada modelo trae sus medidas
+        self.model_path = model_path
         if session is None:
             import onnxruntime as ort
 
@@ -128,7 +155,7 @@ class MDX:
     def _run(self, part: np.ndarray) -> np.ndarray:
         spec = self._stft(part)
         spec[:, :, :3, :] = 0
-        pred = self.session.run(None, {"input": spec})[0]
+        pred = run_safe(self, {"input": spec})[0]
         return self._istft(np.asarray(pred, dtype=np.float32))
 
     def vocals(self, mix: np.ndarray, progress=None, cancelled=None) -> np.ndarray:
@@ -216,6 +243,7 @@ def ensure_demucs(folder: Path, progress=None, cancelled=None) -> Path:
 
 class Demucs6:
     def __init__(self, model_path: str, session=None) -> None:
+        self.model_path = model_path
         if session is None:
             import onnxruntime as ort
 
@@ -277,7 +305,7 @@ class Demucs6:
         """Una pasada de la red: (2, D_SEGMENT) → (6, 2, D_SEGMENT)."""
         z = self._spec(chunk)                                                  # (2, 2048, T)
         mag = np.stack([z.real, z.imag], 1).reshape(1, 4, *z.shape[1:]).astype(np.float32)
-        out_x, out_xt = self.session.run(None, {self.inputs[0]: chunk[None].astype(np.float32), self.inputs[1]: mag})
+        out_x, out_xt = run_safe(self, {self.inputs[0]: chunk[None].astype(np.float32), self.inputs[1]: mag})
         s = out_x.shape[1]
         m = out_x[0].reshape(s, -1, 2, *out_x.shape[-2:])                     # (6, 2, re/im, F, T)
         spec = self._ispec(m[:, :, 0] + 1j * m[:, :, 1], D_SEGMENT)

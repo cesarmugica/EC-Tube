@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.1.4"
+APP_VERSION = "6.1.5"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -628,6 +628,9 @@ SEPARATOR = {"mdx": None, "lock": threading.Lock()}
 def _separator(progress, cancelled):
     """El separador se carga una vez y se reutiliza (el modelo se baja la primera vez)."""
     from ectube_separate import MDX, ensure_model
+    import ectube_separate
+
+    ectube_separate.LOG = log  # avisos (p. ej. «sigo con el procesador») al registro
 
     with SEPARATOR["lock"]:
         if SEPARATOR["mdx"] is None:
@@ -806,6 +809,9 @@ def bandx_folder() -> Path:
 def _bandx_separator(kind: str, progress, cancelled):
     """kind: «voice» (Kim Vocal 2, el mismo de quitar voz) o «band» (Demucs de 6 pistas). Se bajan la primera vez."""
     from ectube_separate import Demucs6, ensure_demucs
+    import ectube_separate
+
+    ectube_separate.LOG = log  # avisos (p. ej. «sigo con el procesador») al registro
 
     if kind == "voice":
         return _separator(progress, cancelled)
