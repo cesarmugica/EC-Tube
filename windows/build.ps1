@@ -86,6 +86,7 @@ Invoke-Checked $python ($pythonArgs + @(
   '--hidden-import', 'ectube_build',
   '--hidden-import', 'ectube_update',
   '--hidden-import', 'ectube_separate',
+  '--hidden-import', 'ec_gpus',
   '--hidden-import', 'ectube_karaoke',
   '--hidden-import', 'ectube_overlay',
   '--hidden-import', 'ectube_subs',

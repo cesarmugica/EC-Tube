@@ -431,6 +431,7 @@
     .bx-transport input { flex: 1; }
     .bx-transport .bx-play { width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; padding: 0; }
     .bx-actions { margin-top: 14px; gap: 10px; }
+    #devSelect { max-width: 320px; }
     .lib-head input { flex: 1 1 200px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); padding: 8px 10px; font: inherit; }
     .lib { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); max-height: 40vh; overflow: auto; }
     .lib li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); }
@@ -462,6 +463,7 @@
       <div><h1>EC-Tube</h1><small id="version">Versión …</small></div>
     </div>
     <div class="head-right">
+      <select id="devSelect" aria-label="Separar con" title="Con qué separar la voz y los instrumentos (Band-X, quitar voz y karaoke)"></select>
       <select id="langSelect" aria-label="Idioma"><option value="es">🌐 Español</option><option value="en">🌐 English</option></select>
       <div class="engine"><span id="engine">Motor …</span><br><button class="link" id="updateEngine" type="button">Actualizar motor</button> · <button class="link" id="checkUpdate" type="button">Buscar actualización</button></div>
     </div>
@@ -1218,6 +1220,9 @@
     const LANG = document.documentElement.lang === 'en' ? 'en' : 'es';
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      'Con qué separar la voz y los instrumentos (Band-X, quitar voz y karaoke)': 'What to separate vocals and instruments with (Band-X, remove vocals and karaoke)',
+      '⚙ Automático ({0})': '⚙ Automatic ({0})', '⚙ Automático': '⚙ Automatic', '🧠 Procesador (CPU)': '🧠 Processor (CPU)',
+      '🎮 Tarjeta dedicada: {0}': '🎮 Dedicated GPU: {0}', '💻 Tarjeta integrada: {0}': '💻 Integrated GPU: {0}', 'Ahora: {0}': 'Now: {0}',
       '🎻 Bajo': '🎻 Bass', '🎸 Guitarra': '🎸 Guitar', '🎹 Piano y teclados': '🎹 Piano and keys', '🎶 Otros (lo demás: metales, cuerdas, efectos…)': '🎶 Other (the rest: brass, strings, effects…)',
       'Lo que no elijas queda junto en una pista «🎼 Lo demás». Se hace todo en tu PC: con tarjeta de video tarda poco; sin ella, unos minutos por canción.': "Whatever you don't pick stays together in a “🎼 The rest” track. Everything runs on your PC: with a graphics card it's quick; without one, a few minutes per song.",
       'Guitarra': 'Guitar', 'Piano y teclados': 'Piano and keys', 'Instrumentos': 'Instruments',
@@ -1964,6 +1969,21 @@
     }
     translatePage();
     document.querySelectorAll('[data-lang]').forEach(el => { el.hidden = el.dataset.lang !== LANG; });
+    // 6.2.0: con qué separar: Automático (la mejor tarjeta), procesador, o una tarjeta en particular
+    async function loadDevices() {
+      try {
+        const d = await api('/api/device');
+        const label = o => o.kind === 'auto' ? (o.name ? tf('⚙ Automático ({0})', o.name) : t('⚙ Automático'))
+          : o.kind === 'cpu' ? t('🧠 Procesador (CPU)')
+          : tf(o.kind === 'dedicated' ? '🎮 Tarjeta dedicada: {0}' : '💻 Tarjeta integrada: {0}', o.name);
+        $('#devSelect').innerHTML = d.options.map(o => `<option value="${esc(o.value)}">${esc(label(o))}</option>`).join('');
+        if (![...$('#devSelect').options].some(o => o.value === d.choice)) $('#devSelect').insertAdjacentHTML('beforeend', `<option value="${esc(d.choice)}">${esc(d.choice.replace(/^gpu:/, ''))}</option>`);
+        $('#devSelect').value = d.choice;
+        $('#devSelect').title = t('Con qué separar la voz y los instrumentos (Band-X, quitar voz y karaoke)') + (d.using ? '\n' + tf('Ahora: {0}', d.using) : '');
+      } catch (_) {}
+    }
+    $('#devSelect').addEventListener('change', async () => { try { await api('/api/device', {choice: $('#devSelect').value}); } catch (_) {} loadDevices(); });
+    loadDevices();
     $('#langSelect').value = LANG;
     $('#langSelect').addEventListener('change', async () => {
       try { await fetch('/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: $('#langSelect').value})}); } catch (_) {}

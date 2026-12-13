@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.1.5"
+APP_VERSION = "6.2.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -228,6 +228,7 @@ DEFAULT_CONFIG = {
     "playlist": False,
     "language": "",  # "es" o "en"; vacío = el del instalador o el de Windows
     "bank_dismissed": 0,  # el banco de animaciones que dijiste «Ahora no» (para no volver a avisar de ese)
+    "device": "auto",  # 6.2.0: con qué separar: auto | cpu | gpu:<nombre de la tarjeta>
 }
 AUDIO_FORMATS = {"mp3", "m4a", "wav"}
 AUDIO_QUALITIES = {"320", "192", "128"}
@@ -625,6 +626,29 @@ def _unique_trim_path(source: Path, mode: str = "original") -> Path:
 SEPARATOR = {"mdx": None, "lock": threading.Lock()}
 
 
+def device_pick():
+    """La tarjeta elegida (None = procesador) y su nombre para el registro y la ventana."""
+    import ec_gpus
+
+    gpu = ec_gpus.resolve(str(CONFIG.get("device") or "auto"))
+    return gpu, ec_gpus.dml_providers(gpu)
+
+
+def device_changed() -> None:
+    """Al cambiar de tarjeta: los separadores se vuelven a cargar con la nueva la próxima vez."""
+    with SEPARATOR["lock"]:
+        SEPARATOR["mdx"] = None
+    with BANDX_LOCK:
+        BANDX_SEPARATORS.clear()
+
+
+def _engine_label(sep) -> str:
+    gpu = getattr(sep, "gpu", None)
+    if "DmlExecutionProvider" in (getattr(sep, "providers", None) or []) and gpu:
+        return f"{gpu['name']} ({'dedicada' if gpu['kind'] == 'dedicated' else 'integrada'})"
+    return "procesador"
+
+
 def _separator(progress, cancelled):
     """El separador se carga una vez y se reutiliza (el modelo se baja la primera vez)."""
     from ectube_separate import MDX, ensure_model
@@ -635,8 +659,10 @@ def _separator(progress, cancelled):
     with SEPARATOR["lock"]:
         if SEPARATOR["mdx"] is None:
             model = ensure_model(HOME / "models", progress=progress, cancelled=cancelled)
-            SEPARATOR["mdx"] = MDX(str(model))
-            log("Separador listo en: " + ", ".join(SEPARATOR["mdx"].providers))
+            gpu, providers = device_pick()
+            SEPARATOR["mdx"] = MDX(str(model), providers=providers)
+            SEPARATOR["mdx"].gpu = gpu
+            log("Separador listo en: " + _engine_label(SEPARATOR["mdx"]))
         return SEPARATOR["mdx"]
 
 
@@ -818,8 +844,10 @@ def _bandx_separator(kind: str, progress, cancelled):
     with BANDX_LOCK:
         if kind not in BANDX_SEPARATORS:
             model = ensure_demucs(HOME / "models", progress=progress, cancelled=cancelled)
-            BANDX_SEPARATORS[kind] = Demucs6(str(model))
-            log("Band-X listo en: " + ", ".join(BANDX_SEPARATORS[kind].providers))
+            gpu, providers = device_pick()
+            BANDX_SEPARATORS[kind] = Demucs6(str(model), providers=providers)
+            BANDX_SEPARATORS[kind].gpu = gpu
+            log("Band-X listo en: " + _engine_label(BANDX_SEPARATORS[kind]))
         return BANDX_SEPARATORS[kind]
 
 
@@ -2984,6 +3012,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(job.public())
             else:
                 self.send_json({"ok": False, "error": "No existe esa edición."}, 404)
+        elif path == "/api/device":  # 6.2.0: con qué separar (procesador / cada tarjeta de video)
+            import ec_gpus
+
+            using = SEPARATOR["mdx"] or next(iter(BANDX_SEPARATORS.values()), None)
+            self.send_json({"ok": True, "choice": CONFIG.get("device") or "auto", "options": ec_gpus.options(),
+                            "using": _engine_label(using) if using else ""})
         elif path == "/api/bandx/projects":
             self.send_json({"ok": True, "folder": str(bandx_folder()), "projects": bandx_projects()})
         elif path == "/api/bandx/active":  # si cerraste la ventana a media separación, al volver la sigues viendo
@@ -3441,6 +3475,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True, "media": media_info(source)})
         elif path == "/api/trim":
             self._start_trim(data)
+        elif path == "/api/device":
+            choice = str(data.get("choice") or "auto")
+            if choice not in ("auto", "cpu") and not choice.startswith("gpu:"):
+                choice = "auto"
+            if choice != CONFIG.get("device"):
+                CONFIG["device"] = choice[:200]
+                save_config(CONFIG)
+                device_changed()
+            self.send_json({"ok": True, "choice": CONFIG["device"]})
         elif path == "/api/bandx/start":
             source = MEDIA.path(str(data.get("token") or ""))
             if not source or not source.is_file():

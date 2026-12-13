@@ -96,7 +96,8 @@ def run_safe(owner, feeds: dict):
 
 
 class MDX:
-    def __init__(self, model_path: str, session=None, n_fft: int = N_FFT, dim_f: int = DIM_F, dim_t: int = DIM_T, hop: int = HOP) -> None:
+    def __init__(self, model_path: str, session=None, n_fft: int = N_FFT, dim_f: int = DIM_F, dim_t: int = DIM_T, hop: int = HOP,
+                 providers: list | None = None) -> None:
         self.n_fft, self.dim_f, self.dim_t, self.hop = n_fft, dim_f, dim_t, hop  # cada modelo trae sus medidas
         self.model_path = model_path
         if session is None:
@@ -106,7 +107,9 @@ class MDX:
                 ort.set_default_logger_severity(3)
             # DirectML usa la tarjeta de video que tengas (NVIDIA, AMD o Intel); si no, el procesador.
             available = ort.get_available_providers()
-            providers = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in available]
+            if providers is None:
+                providers = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in available]
+            providers = [p for p in providers if (p[0] if isinstance(p, tuple) else p) in available] or ["CPUExecutionProvider"]
             options = ort.SessionOptions()
             options.log_severity_level = 3
             options.enable_mem_pattern = False  # DirectML lo pide así
@@ -242,13 +245,15 @@ def ensure_demucs(folder: Path, progress=None, cancelled=None) -> Path:
 
 
 class Demucs6:
-    def __init__(self, model_path: str, session=None) -> None:
+    def __init__(self, model_path: str, session=None, providers: list | None = None) -> None:
         self.model_path = model_path
         if session is None:
             import onnxruntime as ort
 
             available = ort.get_available_providers()
-            providers = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in available]
+            if providers is None:
+                providers = [p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in available]
+            providers = [p for p in providers if (p[0] if isinstance(p, tuple) else p) in available] or ["CPUExecutionProvider"]
             options = ort.SessionOptions()
             options.log_severity_level = 3
             options.enable_mem_pattern = False

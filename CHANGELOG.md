@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 6.2.0 — Elige con qué separar
+- Arriba, junto al idioma, un selector nuevo para elegir con qué separar (Band-X, quitar voz y karaoke):
+  - **⚙ Automático**: usa la mejor tarjeta de video que tengas (la dedicada, como una NVIDIA; si no hay, la integrada).
+  - **🧠 Procesador (CPU)**.
+  - **🎮 Tarjeta dedicada** o **💻 Tarjeta integrada**, cada una con su nombre, cuando tu PC tiene las dos.
+- Antes usaba la que Windows pusiera primero, que en laptops suele ser la integrada aunque tengas una NVIDIA.
+- Si la tarjeta elegida falla, sigue con el procesador.
+
 ## 6.1.5 — Band-X en computadoras sencillas
 - Si la tarjeta de video (sobre todo las integradas) no puede con el separador a media separación, EC-Tube sigue con el procesador en lugar de detenerse con un error raro como «'utf-8' codec can't decode byte…». Tarda más, pero termina. Aplica a Band-X, «quitar voz» y karaoke.
 
