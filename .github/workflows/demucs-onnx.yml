@@ -22,9 +22,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/sevagh/demucs.onnx sevagh
           python -m pip install --upgrade pip
-          python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install numpy onnx onnxruntime dora-search einops julius lameenc openunmix pyyaml tqdm
-          python -m pip install -e ./sevagh/demucs-for-onnx --no-deps
+          python -m pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "numpy<2" onnx onnxruntime cython
+          python -m pip install -e ./sevagh/demucs-for-onnx
 
       - name: Convertir a ONNX
         run: python sevagh/scripts/convert-pth-to-onnx.py out --six-source
