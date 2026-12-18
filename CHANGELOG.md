@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 6.3.0 — 👻 Efectos de ambiente en tus videos
+- En ✂ Edición → 🎬 Animaciones encima → ➕ Agregar animación hay una pestaña nueva, **👻 Efectos de ambiente**: los mismos 8 de EC-Tok, para historias de terror y relatos:
+  - 📺 Interferencia · 📡 Estática · 🌀 Distorsión digital · 🌑 Oscuridad (se ve la silueta)
+  - 💡 Luz que falla · ⬛ Apagón de TV · 🫀 Latido · 📹 Cámara nocturna (con «REC», la cámara y la hora)
+- Cada efecto va sobre todo el video, en el tramo que tú digas: arrástralo en la línea de tiempo (el borde derecho cambia cuánto dura) o escribe **Inicia en** y **Termina en** (por ejemplo de 2:25.25 a 2:35.45). Con el selector lo cambias por otro efecto.
+- Les ajustas la intensidad y su sonido (con su volumen), y con ▶ lo ves en el lienzo antes de guardar.
+- Aquí sí cambian la imagen de verdad: la cámara nocturna la pone en blanco y negro, la distorsión y la interferencia corren los colores y la oscuridad le quita el color.
+
 ## 6.2.0 — Elige con qué separar
 - Arriba, junto al idioma, un selector nuevo para elegir con qué separar (Band-X, quitar voz y karaoke):
   - **⚙ Automático**: usa la mejor tarjeta de video que tengas (la dedicada, como una NVIDIA; si no hay, la integrada).

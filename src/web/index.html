@@ -269,6 +269,17 @@
     .an-stage { position: relative; width: 100%; max-width: 760px; margin: 0 auto; background: #000; border-radius: 10px; overflow: hidden; user-select: none; touch-action: none; }
     .an-stage video.base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     .an-stage .ovl { position: absolute; cursor: move; }
+    /* 6.3.0 👻 efectos de ambiente */
+    .an-stage canvas.fxcv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .an-stage .fxosd { position: absolute; inset: 0; pointer-events: none; z-index: 6; font: 700 clamp(9px, 2.4cqh, 18px) Consolas, "Courier New", monospace; color: #eaffea; text-shadow: 0 0 4px rgba(120,255,140,.8), 0 0 2px #000; letter-spacing: .08em; container-type: size; }
+    .an-stage .fxosd span { position: absolute; } .an-stage .fxosd .tl { top: 3.5%; left: 4%; } .an-stage .fxosd .tr { top: 3.5%; right: 4%; } .an-stage .fxosd .bl { bottom: 4%; left: 4%; } .an-stage .fxosd .br { bottom: 4%; right: 4%; }
+    .an-stage .fxosd .tl i { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 6px #ff2a2a; }
+    .an-stage .fxosd.blink .tl i { visibility: hidden; }
+    .an-item.fxt .th { position: relative; background: #120e0d url(/img/fx-fondo.svg) center / cover; }
+    .an-item.fxt .th canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .an-item.fxt .th b { position: absolute; left: 6px; top: 4px; font-size: 1.4rem; text-shadow: 0 1px 4px #000; }
+    .fxrows li.fxi .r select { min-width: 170px; }
+    .fxrows li.fxi input[type=range] { width: 110px; vertical-align: middle; }
     .an-stage .ovl.off { opacity: .28; }
     .an-stage .ovl.on { outline: 2px dashed #56ccf2; outline-offset: 1px; }
     .an-stage .ovl > img, .an-stage .ovl > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
@@ -601,7 +612,7 @@
           <button class="secondary" type="button" id="anOpen">➕ Agregar animación</button>
         </div>
         <div class="scr-h" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><span class="n">2</span><span>Lienzo: aquí acomodas las animaciones</span><span class="i">ⓘ ¿qué es?</span></div>
-        <div class="an-stage" id="anStage" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><video class="base" id="anVideo" muted preload="auto"></video></div>
+        <div class="an-stage" id="anStage" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><video class="base" id="anVideo" muted preload="auto"></video><canvas class="fxcv" id="anFxCv"></canvas><div class="fxosd" id="anFxOsd" hidden></div></div>
         <div class="an-time"><span>Viendo</span><input type="range" id="anScrub" min="0" max="1" step="0.01" value="0" aria-label="Momento del video que se ve en el lienzo"><span id="anTimeLbl">0:00.00</span></div>
         <p class="ed-help">Arrastra la animación en el lienzo para moverla y jala la esquina azul para cambiar su tamaño. En la línea de tiempo la mueves para elegir cuándo sale y estiras su borde derecho para cambiar cuánto dura.</p>
         <div class="fxline" id="anLine"></div>
@@ -1213,13 +1224,45 @@
       <div class="credit">☕❤️ <span>¿Te ha servido EC-Tube? Invítanos un café (PayPal):</span> <a href="https://www.paypal.com/paypalme/blukastle" target="_blank" rel="noopener">@blukastle</a> ☕❤️</div></footer>
   </main>
 
+  <script src="/fx.js"></script>
   <script>
     const $ = selector => document.querySelector(selector);
     // ---------- Idioma (español / inglés) ----------
     // La página está escrita en español; en inglés se traduce con este diccionario.
     const LANG = document.documentElement.lang === 'en' ? 'en' : 'es';
+    // ---------- 👻 efectos de ambiente (6.3.0; el motor es web/fx.js, el mismo de EC-Tok) ----------
+    const FXMETA = Object.fromEntries(ECFX.LIST.map(x => [x.id, x]));
+    const FXDEF = {interferencia: [1.4, 70], estatica: [0.9, 75], distorsion: [1.2, 70], oscuridad: [1.4, 80], parpadeo: [2.2, 80], apagon: [1.8, 100], latido: [2.4, 70], nocturna: [8, 70]};
+    // lo que el efecto le hace a la imagen de verdad (en el video final lo hace FFmpeg: ectube_fx.video_filter)
+    const FXIMG = {nocturna: 'grayscale(1) contrast(1.25) brightness(1.03)', oscuridad: 'saturate(.35)'};
+
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      // 6.3.0 👻 efectos de ambiente
+      "Interferencia": "Interference",
+      "Estática": "Static",
+      "Distorsión digital": "Digital distortion",
+      "Oscuridad": "Darkness",
+      "Luz que falla": "Failing light",
+      "Apagón de TV": "TV blackout",
+      "Latido": "Heartbeat",
+      "Cámara nocturna": "Night camera",
+      "Franjas de ruido que se recorren, líneas de color y una barra oscura, como cuando la señal se cruza.": "Rolling noise bands, colored lines and a dark bar, like when the signal gets crossed.",
+      "Nieve de TV casi a pantalla completa, como si se perdiera la señal un instante.": "TV snow almost full screen, as if the signal were lost for an instant.",
+      "La imagen se \"rompe\": bloques de colores, franjas corridas y saltos, como un video que se traba.": "The picture \"breaks\": colored blocks, smeared bands and jumps, like a video that freezes up.",
+      "Todo se oscurece de golpe 1 a 1.5 s; no es negro total: se alcanza a ver tu silueta, con humo y un parpadeo.": "Everything suddenly goes dark for 1 to 1.5 s; not fully black: your silhouette still shows, with smoke and a flicker.",
+      "Como un foco que se está fundiendo: se apaga y regresa a destellos, con su zumbido.": "Like a bulb that's burning out: it goes off and comes back in flashes, with its buzz.",
+      "La imagen se encoge a una línea y a un punto, queda en negro y vuelve a prender con estática.": "The picture shrinks to a line and a dot, stays black and turns back on with static.",
+      "Las orillas laten en rojo oscuro con venas, al ritmo de un corazón. Para el momento de más tensión.": "The edges pulse in dark red with veins, to the rhythm of a heart. For the most tense moment.",
+      "Visión nocturna de cámara de seguridad: verde, grano, líneas y letrero «REC». Para contar «lo que grabó la cámara».": "Security camera night vision: green, grain, lines and a “REC” label. For telling “what the camera recorded”.",
+      "👻 Efectos de ambiente": "👻 Ambience effects",
+      "Elige un efecto (se mueve al pasar el mouse). Van sobre todo el video, en el tramo que tú digas: ideales para historias de terror y relatos.": "Pick an effect (it moves when you hover). They go over the whole video, in the stretch you choose: great for horror stories and tales.",
+      "Efecto de ambiente": "Ambience effect",
+      "Termina en:": "Ends at:",
+      "Intensidad:": "Intensity:",
+      "🔊 Con su sonido": "🔊 With its sound",
+      "Volumen:": "Volume:",
+      "Verlo en el lienzo, con su sonido": "See it on the canvas, with its sound",
       'Con qué separar la voz y los instrumentos (Band-X, quitar voz y karaoke)': 'What to separate vocals and instruments with (Band-X, remove vocals and karaoke)',
       '⚙ Automático ({0})': '⚙ Automatic ({0})', '⚙ Automático': '⚙ Automatic', '🧠 Procesador (CPU)': '🧠 Processor (CPU)',
       '🎮 Tarjeta dedicada: {0}': '🎮 Dedicated GPU: {0}', '💻 Tarjeta integrada: {0}': '💻 Integrated GPU: {0}', 'Ahora: {0}': 'Now: {0}',
@@ -2459,7 +2502,7 @@
         let data; try { data = JSON.parse(localStorage.getItem('ectube-edit') || 'null'); } catch (_) {}
         if (!data) { this.render(); return; }
         this.fx = Array.isArray(data.fx) ? data.fx.filter(x => x && x.id) : [];
-        this.ov = Array.isArray(data.ov) ? data.ov.filter(x => x && (x.id || x.kind === 'banner')) : [];
+        this.ov = Array.isArray(data.ov) ? data.ov.filter(x => x && (x.id || x.kind === 'banner' || (x.kind === 'fx' && FXMETA[x.fx]))) : [];
         this.setKind(data.kind === 'video' ? 'video' : 'audio');
         $('#edSmooth').checked = data.smooth !== false;
         const tokens = [];
@@ -2611,7 +2654,7 @@
           const job = await api('/api/edit', {kind: this.kind, preview: true, slot: 'salida', mode: 'original', smooth: $('#edSmooth').checked, fragments: pack(this.frags, 'main'),
             audio_mode: this.kind === 'video' ? this.vaudio : 'own', audio_fragments: this.other() ? pack(this.afrags, 'audio') : [],
             cut: this.cut, fade_in: this.fadeVals().fi, fade_out: this.fadeVals().fo, effects,
-            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop}) => ({id, kind, text, color, at, dur, x, y, w, h, pop})) : []});
+            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume}) => ({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume})) : []});
           for (;;) {
             await new Promise(ok => setTimeout(ok, 500));
             const st = await api('/api/edit/' + job.id);
@@ -2963,7 +3006,7 @@
               this.fx.filter(f => (f.place || 'over') === 'over' && this.offsetOf(f.frag) >= 0).forEach(f => one(f, this.offsetOf(f.frag) + f.at, false));
               return out;
             })(),
-            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop}) => ({id, kind, text, color, at, dur, x, y, w, h, pop})) : []});
+            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume}) => ({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume})) : []});
           this.job = job.id; this.render();
           const poll = async () => {
             let st; try { st = await api('/api/edit/' + job.id); } catch (error) { this.job = null; this.render(); this.say(t(error.message)); return; }
@@ -3405,7 +3448,7 @@
     const An = {
       lib: null, tab: 'text', pick: null, color: '#FE2C55', T: 0, drag: null,
       COLORS: ['#FE2C55', '#25F4EE', '#8569ff', '#f2c94c', '#25c2a0'],
-      TABS: [['text', '🪧 Con letrero (texto)'], ['fx', '✨ Efectos (sin texto)'], ['banner', '📢 Cintillo de texto'], ['mine', '⭐ Mis animaciones']],
+      TABS: [['text', '🪧 Con letrero (texto)'], ['fx', '✨ Efectos (sin texto)'], ['ambient', '👻 Efectos de ambiente'], ['banner', '📢 Cintillo de texto'], ['mine', '⭐ Mis animaciones']],
       total() { return Edit.total(); },
       size() { const v = $('#anVideo'); return [v.videoWidth || 1280, v.videoHeight || 720]; },
       find(id) { return (this.lib?.items || []).find(x => x.id === id); },
@@ -3428,8 +3471,8 @@
         const lib = this.lib || {items: [], bank: {}}, q = $('#anSearch').value.trim().toLowerCase();
         const bank = this.bankHtml(lib.bank || {}); $('#anBank').innerHTML = bank; $('#anBank').hidden = !bank;
         const count = g => lib.items.filter(x => x.group === g).length;
-        $('#anTabs').innerHTML = this.TABS.map(([k, label]) => `<button type="button" class="secondary${this.tab === k ? ' on' : ''}" data-tab="${k}">${t(label)}${k !== 'banner' ? ` (${count(k)})` : ''}</button>`).join('');
-        $('#anSearch').hidden = this.tab === 'banner';
+        $('#anTabs').innerHTML = this.TABS.map(([k, label]) => `<button type="button" class="secondary${this.tab === k ? ' on' : ''}" data-tab="${k}">${t(label)}${k === 'ambient' ? ` (${ECFX.LIST.length})` : k !== 'banner' ? ` (${count(k)})` : ''}</button>`).join('');
+        $('#anSearch').hidden = this.tab === 'banner' || this.tab === 'ambient';
         if (this.tab === 'banner') {
           $('#anGrid').innerHTML = `<div class="an-stage" style="aspect-ratio:16/5;max-width:100%;background:#2a2f33"><div class="ovl" style="left:10%;top:22%;width:80%;height:56%"><div class="bn" id="anBnPrev" style="--c:${this.color};font-size:22px"></div></div></div>`;
           $('#anPick').innerHTML = `<input type="text" id="anText" maxlength="300" placeholder="${t('Texto del cintillo (puedes poner emojis 🎉)')}" value="${esc(this.lastText || '')}">
@@ -3437,6 +3480,7 @@
             <button type="button" id="anAdd">➕ ${t('Agregar')}</button>`;
           $('#anBnPrev').textContent = $('#anText').value || t('Tu texto aquí'); $('#anNote').hidden = true; return;
         }
+        if (this.tab === 'ambient') { this.renderAmbient(q); return; }
         $('#anNote').hidden = this.tab !== 'fx';
         let items = lib.items.filter(x => q ? true : x.group === this.tab);
         if (q) items = items.filter(x => x.name.toLowerCase().includes(q));
@@ -3453,6 +3497,22 @@
           + (sel ? `<b>${esc(sel.name)}</b>` + (sel.text ? `<input type="text" id="anText" maxlength="300" placeholder="${t('Texto del letrero (puedes poner emojis 💜)')}" value="${esc(this.lastText || '')}">`
             : `<span class="ed-help" style="margin:0">${t('Esta animación no muestra texto.')}</span>`) + `<button type="button" id="anAdd">➕ ${t('Agregar')}</button>`
             : `<span class="ed-help" style="margin:0">${t('Elige una animación (▶ al pasar el mouse).')}</span>`);
+      },
+      // 👻 efectos de ambiente (los mismos de EC-Tok): cada uno se mueve al pasar el mouse
+      renderAmbient() {
+        $('#anNote').hidden = true;
+        $('#anGrid').innerHTML = ECFX.LIST.map(x => `<div class="an-item fxt${this.pick === 'fx:' + x.id ? ' on' : ''}" data-id="fx:${x.id}" title="${esc(t(x.desc))}">
+            <div class="th"><canvas></canvas><b>${x.icon}</b></div><span>${esc(t(x.name))}</span></div>`).join('');
+        const sel = ECFX.LIST.find(x => 'fx:' + x.id === this.pick);
+        $('#anPick').innerHTML = sel ? `<b>${sel.icon} ${esc(t(sel.name))}</b><span class="ed-help" style="margin:0;flex:1">${esc(t(sel.desc))}</span><button type="button" id="anAdd">➕ ${t('Agregar')}</button>`
+          : `<span class="ed-help" style="margin:0">${t('Elige un efecto (se mueve al pasar el mouse). Van sobre todo el video, en el tramo que tú digas: ideales para historias de terror y relatos.')}</span>`;
+      },
+      fxHover(tile, on) {
+        const cv = tile.querySelector('canvas'); if (!cv) return;
+        if (!on) { if (tile._fx) { tile._fx.stop(); clearInterval(tile._loop); tile._fx = null; } return; }
+        if (tile._fx) return;
+        const id = tile.dataset.id.slice(3), d = FXDEF[id] || [1.4, 70], p = new ECFX.Player(cv); p.scale = 0.6; tile._fx = p;
+        const go = () => p.play({id, seconds: Math.min(d[0], 3), power: d[1]}); go(); tile._loop = setInterval(go, Math.min(d[0], 3) * 1000 + 350);
       },
       async addMine() {
         const b = $('#anMine'); if (b) b.disabled = true;
@@ -3482,7 +3542,12 @@
         const [W, H] = this.size(), T = Math.min(this.T, Math.max(0, this.total() - 0.2)), text = $('#anText') ? $('#anText').value.trim() : '';
         this.lastText = text;
         let o;
-        if (this.tab === 'banner') {
+        if (this.tab === 'ambient') {
+          const id = (this.pick || '').slice(3), m = FXMETA[id]; if (!m) return;
+          const [sec, pw] = FXDEF[id];
+          o = {kind: 'fx', fx: id, name: m.name, at: T, dur: sec, power: pw, sound: true, volume: 80, seed: Math.round(Math.random() * 1e4) / 1e4,
+               x: 0, y: 0, w: 1, h: 1, pop: false, lock: false};
+        } else if (this.tab === 'banner') {
           if (!text) { $('#anText').focus(); return; }
           o = {kind: 'banner', name: t('Cintillo'), text, color: this.color, at: T, dur: 5, x: 0.2, y: 0.06, w: 0.6, h: 0.13, pop: true, lock: false};
         } else {
@@ -3521,7 +3586,9 @@
       paint() {
         const st = $('#anStage'); st.querySelectorAll('.ovl').forEach(x => x.remove());
         if (Edit.kind !== 'video') return;
+        this.paintFx();
         Edit.ov.forEach((o, i) => {
+          if (o.kind === 'fx') return;  // 👻 van en su propio lienzo (paintFx)
           const live = this.T >= o.at && this.T <= o.at + o.dur;
           if (!live && i !== Edit.ovOn) return;
           const el = document.createElement('div'); el.className = 'ovl' + (i === Edit.ovOn ? ' on' : '') + (live ? '' : ' off'); el.dataset.ov = i;
@@ -3549,6 +3616,27 @@
           }
         });
       },
+      // 👻 el efecto de ambiente que toca en el momento T, encima de todo (y lo que le hace a la imagen)
+      fxPlayer: null,
+      paintFx(playing) {
+        if (!this.fxPlayer) { this.fxPlayer = new ECFX.Player($('#anFxCv'), $('#anFxOsd')); this.fxPlayer.night = true; }
+        if (!playing && this.fxPlayer.cur) return;  // ▶ lo está mostrando: no cortarlo
+        const v = $('#anVideo');
+        let o = null;
+        if (playing) o = playing; else for (const x of Edit.ov) if (x.kind === 'fx' && this.T >= x.at && this.T <= x.at + x.dur) o = x;
+        v.style.filter = o ? (FXIMG[o.fx] || '') : '';
+        if (playing) return;
+        if (!o) { this.fxPlayer.end(); return; }
+        this.fxPlayer.renderAt(o.fx, Math.min(o.dur - 0.001, this.T - o.at), Math.max(0.3, o.dur), o.power ?? 70, o.seed ?? 0.37);
+      },
+      fxSound: null,
+      async fxPlay(o) {  // ▶ el efecto en el lienzo, con su sonido
+        if (!this.fxPlayer) this.paintFx();
+        this.fxPlayer.end(); this.T = Math.min(o.at + 0.01, this.total()); await this.seek(this.T);
+        const cur = this.fxPlayer.play({id: o.fx, seconds: Math.max(0.3, o.dur), power: o.power ?? 70, seed: o.seed ?? 0.37});
+        this.paintFx(o); clearTimeout(this.fxEnd); this.fxEnd = setTimeout(() => this.paintFx(), Math.max(0.3, o.dur) * 1000 + 50);
+        if (o.sound !== false && (o.volume ?? 80) > 0 && cur) { this.fxSound = this.fxSound || new ECFX.Sound(); this.fxSound.play({id: o.fx, seconds: Math.max(0.3, o.dur), seed: o.seed ?? 0.37, pattern: cur.pattern}, o.volume ?? 80); }
+      },
       lanes() {
         const T = Math.max(0.001, this.total()), ends = [], lane = [];
         Edit.ov.map((o, i) => i).sort((a, b) => Edit.ov[a].at - Edit.ov[b].at).forEach(i => {
@@ -3571,12 +3659,13 @@
         for (let s = 0; s < T; s += step) html += `<span class="tick" style="left:${s / T * 100}%">${fmt2(s).replace(/\.00$/, '')}</span>`;
         Edit.ov.forEach((o, i) => {
           const out = o.at >= T, w = Math.min(o.dur, Math.max(0, T - o.at)) / T * 100;
-          html += `<div class="chip an${i === Edit.ovOn ? ' on' : ''}${out ? ' out' : ''}" data-ov="${i}" style="left:${Math.min(o.at / T * 100, 99)}%;width:${w}%;top:${2 + lane[i] * 24}px" title="${esc(o.name)} · ${fmt2(o.at)} · ${fmt2(o.dur)}">${o.kind === 'banner' ? '📢' : '🎬'} ${esc(o.text || o.name)}<span class="grip"></span></div>`;
+          html += `<div class="chip an${i === Edit.ovOn ? ' on' : ''}${out ? ' out' : ''}" data-ov="${i}" style="left:${Math.min(o.at / T * 100, 99)}%;width:${w}%;top:${2 + lane[i] * 24}px" title="${esc(o.kind === 'fx' ? t(o.name) : o.name)} · ${fmt2(o.at)} · ${fmt2(o.dur)}">${o.kind === 'fx' ? '👻 ' + esc(t(o.name)) : (o.kind === 'banner' ? '📢' : '🎬') + ' ' + esc(o.text || o.name)}<span class="grip"></span></div>`;
         });
         html += `<div class="head" id="anHead"></div>`; line.innerHTML = html; this.lineHead();
         const [W, H] = this.size(), px = (v, n) => Math.round(v * n);
         $('#anRows').innerHTML = Edit.ov.map((o, i) => {
           const out = o.at >= T, cut = !out && o.at + o.dur > T + 0.01;
+          if (o.kind === 'fx') return this.fxRow(o, i, out, cut);
           const textCell = o.kind === 'banner' ? `<input class="tx" data-k="text" value="${esc(o.text)}" placeholder="${t('Texto del cintillo')}"><span class="sw">${this.COLORS.map(c => `<button type="button" data-color="${c}" class="${c === o.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</span>`
             : o.hasText ? `<input class="tx" data-k="text" value="${esc(o.text)}" placeholder="${t('Texto del letrero')}">` : `<span class="note">${t('Esta animación no muestra texto.')}</span>`;
           return `<li data-ov="${i}" class="an${i === Edit.ovOn ? ' on' : ''}">
@@ -3598,6 +3687,24 @@
         }).join('');
         this.seek(this.T);
       },
+      fxRow(o, i, out, cut) {
+        return `<li data-ov="${i}" class="an fxi${i === Edit.ovOn ? ' on' : ''}">
+          <div class="r"><span class="nm">👻 ${t('Efecto de ambiente')}</span>
+            <select data-k="fx">${ECFX.LIST.map(x => `<option value="${x.id}"${x.id === o.fx ? ' selected' : ''}>${x.icon} ${esc(t(x.name))}</option>`).join('')}</select>
+            <span class="note">${esc(t((FXMETA[o.fx] || {}).desc || ''))}</span></div>
+          <div class="r">
+            <label>${t('Inicia en:')} <input class="tm" data-k="at" value="${fmt2(o.at)}"></label>
+            <label>${t('Termina en:')} <input class="tm" data-k="end" value="${fmt2(o.at + o.dur)}"></label>
+            <label>${t('Duración:')} <input class="tm" data-k="dur" value="${fmt2(o.dur)}"></label>
+            <label>${t('Intensidad:')} <input type="range" data-k="power" min="0" max="100" value="${o.power ?? 70}"> <span class="pct">${o.power ?? 70}%</span></label>
+          </div>
+          <div class="r">
+            <label class="check"><input type="checkbox" data-k="sound" ${o.sound !== false ? 'checked' : ''}> ${t('🔊 Con su sonido')}</label>
+            <label>${t('Volumen:')} <input type="range" data-k="volume" min="0" max="100" value="${o.volume ?? 80}"> <span class="pct">${o.volume ?? 80}%</span></label>
+            <span class="btns"><button type="button" class="secondary" data-act="fxplay" title="${t('Verlo en el lienzo, con su sonido')}">▶</button><button type="button" class="secondary" data-act="see" title="${t('Verla en el lienzo')}">👁</button><button type="button" class="secondary" data-act="dup" title="${t('Duplicar')}">⧉</button><button type="button" class="secondary" data-act="del" title="${t('Quitar')}">🗑</button></span>
+          </div>
+          ${out ? `<span class="warn">${t('⚠ Queda después del final del video: no se va a ver. Muévela más atrás.')}</span>` : cut ? `<span class="warn">${t('Se corta al final del video.')}</span>` : ''}</li>`;
+      },
       select(i, see) { Edit.ovOn = i; const o = Edit.ov[i]; if (see && o && !(this.T >= o.at && this.T <= o.at + o.dur)) this.T = Math.min(o.at + Math.min(1, o.dur / 2), this.total()); this.render(); if (see) this.seek(this.T, true); },
     };
     $('#anOpen').addEventListener('click', () => An.open());
@@ -3613,6 +3720,8 @@
       An.pick = it.dataset.id; An.renderPicker(); $('#anText')?.focus();
     });
     $('#anGrid').addEventListener('dblclick', event => { const it = event.target.closest('.an-item'); if (it) { An.pick = it.dataset.id; An.add(); } });
+    $('#anGrid').addEventListener('mouseover', event => { const tl = event.target.closest('.an-item.fxt'); if (tl) An.fxHover(tl, true); });
+    $('#anGrid').addEventListener('mouseout', event => { const tl = event.target.closest('.an-item.fxt'); if (tl && !tl.contains(event.relatedTarget)) An.fxHover(tl, false); });
     $('#anGrid').addEventListener('mouseover', event => { const v = event.target.closest('.an-item')?.querySelector('video'); if (v) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } });
     $('#anGrid').addEventListener('mouseout', event => { const v = event.target.closest('.an-item')?.querySelector('video'); if (v && !event.relatedTarget?.closest?.('.an-item')?.contains(v)) v.pause(); });
     $('#anPick').addEventListener('click', event => {
@@ -3672,6 +3781,10 @@
       const li = event.target.closest('li[data-ov]'), k = event.target.dataset.k; if (!li || !k) return;
       const o = Edit.ov[+li.dataset.ov], [W, H] = An.size(), v = event.target.value;
       if (k === 'text') o.text = v.slice(0, 300);
+      else if (k === 'fx' && FXMETA[v]) { o.fx = v; o.name = FXMETA[v].name; }
+      else if (k === 'sound') o.sound = event.target.checked;
+      else if (k === 'power' || k === 'volume') o[k] = Math.max(0, Math.min(100, Math.round(+v)));
+      else if (k === 'end') { const n = parseTime(v); if (!isNaN(n) && n > o.at) o.dur = Math.max(0.3, n - o.at); }
       else if (k === 'lock' || k === 'pop') o[k] = event.target.checked;
       else if (k === 'at' || k === 'dur') { const n = parseTime(v); if (!isNaN(n)) o[k] = k === 'dur' ? Math.max(0.2, n) : Math.max(0, n); }
       else if (k === 'x' || k === 'w') { const n = +v; if (!isNaN(n)) { if (k === 'w') { const old = o.w; o.w = Math.max(10, n) / W; if (o.lock) o.h = o.h * o.w / old; } else o.x = n / W; } }
@@ -3679,6 +3792,8 @@
       Edit.ovOn = +li.dataset.ov; Edit.save(); An.render();
     });
     $('#anRows').addEventListener('input', event => {  // el texto se ve en el lienzo mientras escribes
+      const k0 = event.target.dataset.k;
+      if (k0 === 'power' || k0 === 'volume') { const li = event.target.closest('li[data-ov]'), o = Edit.ov[+li.dataset.ov]; o[k0] = +event.target.value; event.target.nextElementSibling.textContent = o[k0] + '%'; if (k0 === 'power') An.paintFx(); return; }
       if (event.target.dataset.k !== 'text') return; const li = event.target.closest('li[data-ov]'); const o = Edit.ov[+li.dataset.ov]; o.text = event.target.value.slice(0, 300); Edit.ovOn = +li.dataset.ov; An.paint(); Edit.save();
     });
     $('#anRows').addEventListener('click', event => {
@@ -3687,6 +3802,7 @@
       if (!b) { if (Edit.ovOn !== i && !event.target.closest('input')) An.select(i, true); return; }
       if (b.dataset.color) { o.color = b.dataset.color; Edit.save(); An.render(); }
       else if (b.dataset.act === 'see') An.select(i, true);
+      else if (b.dataset.act === 'fxplay') { Edit.ovOn = i; An.fxPlay(o); }
       else if (b.dataset.act === 'dup') { Edit.ov.splice(i + 1, 0, {...o, at: Math.min(o.at + o.dur, Math.max(0, An.total() - 0.2))}); Edit.save(); An.select(i + 1, true); }
       else if (b.dataset.act === 'del') { Edit.ov.splice(i, 1); Edit.ovOn = -1; Edit.save(); An.render(); }
     });

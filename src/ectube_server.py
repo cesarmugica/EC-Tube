@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.2.0"
+APP_VERSION = "6.3.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -1787,11 +1787,20 @@ class EditJob:
         count = len(self.fragments)
         if self.overlay_files:  # animaciones encima, cada una en su lugar y a su tiempo
             cur = "v"
+            from ectube_fx import video_filter
+            for k, ov in enumerate(self.overlays):  # 👻 lo que el efecto le hace a la imagen de verdad (blanco y negro, colores corridos…)
+                vf = video_filter(ov["render"], ov["at"], width) if ov["render"]["kind"] == "fx" else ""
+                if vf:
+                    chains.append(f"[{cur}]{vf}[vf{k}]")
+                    cur = f"vf{k}"
             for k, (ov, path) in enumerate(zip(self.overlays, self.overlay_files)):
+                if path.suffix.lower() == ".webm":
+                    args.extend(["-c:v", "libvpx-vp9"])  # el decodificador de libvpx sí lee la transparencia
                 args.extend(["-i", str(path)])
                 n += 1
                 x, y = round(ov["x"] * width), round(ov["y"] * height)
-                chains.append(f"[{n - 1}:v]setpts=PTS-STARTPTS+{ov['at']:.3f}/TB[ov{k}]")
+                fit = f"scale={width}:{height}," if ov["render"]["kind"] == "fx" else ""
+                chains.append(f"[{n - 1}:v]{fit}setpts=PTS-STARTPTS+{ov['at']:.3f}/TB[ov{k}]")
                 chains.append(f"[{cur}][ov{k}]overlay=x={x}:y={y}:eof_action=pass:format=auto[vo{k}]")
                 cur = f"vo{k}"
             chains.append(f"[{cur}]format=yuv420p[vfinal]")
@@ -1857,9 +1866,31 @@ class EditJob:
         cache = EDIT_TMP / "animaciones"
         cache.mkdir(parents=True, exist_ok=True)
         self.phase = "anims"
+        vp9 = None
         for k, ov in enumerate(self.overlays):
             if self.cancelled:
                 raise InterruptedError
+            if ov["render"]["kind"] == "fx":  # 👻 efecto de ambiente: a media resolución (FFmpeg lo agranda) y su sonido
+                import ectube_fx
+                if vp9 is None:
+                    vp9 = ectube_fx.has_vp9_alpha(FFMPEG, _no_window_flags())
+                spec, ext = ov["render"], ".webm" if vp9 else ".mov"
+                w, h = ectube_fx.render_size(width, height)
+                out = cache / f"{ectube_fx.cache_key(spec, w, h, ext)}{ext}"
+                if not out.exists():
+                    tmp = out.with_name(out.stem + ".tmp" + ext)
+                    ectube_fx.render_video(spec, w, h, tmp, FFMPEG, _no_window_flags())
+                    tmp.replace(out)
+                self.overlay_files.append(out)
+                if spec.get("sound") and spec.get("volume", 0) > 0:
+                    wav = cache / f"{ectube_fx.sound_key(spec)}.wav"
+                    if not wav.exists():
+                        ectube_fx.render_sound(spec, wav.with_suffix(".tmp.wav"))
+                        wav.with_suffix(".tmp.wav").replace(wav)
+                    self.effects.append({"path": wav, "at": ov["at"], "start": 0.0, "end": float(spec["dur"]) + 0.3,
+                                         "repeat": 1, "volume": spec["volume"] / 100, "extend": False})
+                self.percent = 10.0 * (k + 1) / len(self.overlays)
+                continue
             w, h = overlay_size(ov["w"], ov["h"], width, height)
             out = cache / f"{cache_key(ov['render'], w, h)}.mov"
             if not out.exists():
@@ -3108,7 +3139,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(fx)
             else:
                 self.send_error(404)
-        elif path.startswith("/img/") or path in ("/app.js", "/style.css", "/favicon.ico"):
+        elif path.startswith("/img/") or path in ("/app.js", "/style.css", "/favicon.ico", "/fx.js"):
             target = (WEB_ROOT / path.lstrip("/")).resolve()
             if WEB_ROOT.resolve() in target.parents and target.is_file():
                 self.send_file(target)
@@ -3635,6 +3666,19 @@ class Handler(BaseHTTPRequestHandler):
             if at < 0 or dur < 0.2 or dur > 600 or w <= 0.01 or h <= 0.01 or w > 4 or h > 4:
                 return "Cada animación debe durar al menos 0.2 segundos y tener un tamaño válido."
             text = str(item.get("text") or "")[:300]
+            if item.get("kind") == "fx":  # 6.3.0 👻 efecto de ambiente: todo el cuadro, en su tramo
+                from ectube_fx import FX
+                fid = str(item.get("fx") or "")
+                if fid not in FX:
+                    return "Uno de los efectos de ambiente no existe."
+                def num(k, d, lo, hi):
+                    v = item.get(k)
+                    return d if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v else max(lo, min(hi, float(v)))
+                spec = {"kind": "fx", "fx": fid, "dur": dur, "power": round(num("power", FX[fid][1], 0, 100)),
+                        "seed": round(num("seed", 0.37, 0, 1), 4), "sound": item.get("sound") is not False,
+                        "volume": round(num("volume", 80, 0, 100))}
+                out.append({"render": spec, "at": at, "x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0})
+                continue
             if item.get("kind") == "banner":
                 spec = {"kind": "banner", "text": text, "dur": dur, "color": str(item.get("color") or "#FE2C55")[:7],
                         "pop": item.get("pop") is not False}
@@ -3646,7 +3690,8 @@ class Handler(BaseHTTPRequestHandler):
                 spec = {"kind": "anim", "path": str(path), "scene": scene, "text": text if scene else "", "dur": dur,
                         "pop": item.get("pop") is not False}
             out.append({"render": spec, "at": at, "x": x, "y": y, "w": w, "h": h})
-        return out
+        # los efectos de ambiente van encima de todo (como en la vista previa del lienzo)
+        return [o for o in out if o["render"]["kind"] != "fx"] + [o for o in out if o["render"]["kind"] == "fx"]
 
     def _start_edit(self, data: dict) -> None:
         kind = "video" if data.get("kind") == "video" else "audio"
