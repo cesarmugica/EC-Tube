@@ -126,3 +126,69 @@ class IOShorts:
             tmp.unlink(missing_ok=True)
             self.cancel(jid)
         return out
+
+
+class TextOverlays:
+    """6.7.0 🔤 Texto encima del video (✂ Editar, paso 3): la ventana dibuja el texto con su estilo y animación
+    (el mismo motor del IO-Short) en cuadros PNG transparentes; aquí se vuelven un video con transparencia."""
+
+    def __init__(self, tmp: Path, ffmpeg: str, flags: int):
+        self.dir, self.ffmpeg, self.flags = tmp / "textos", ffmpeg, flags
+        self.lock = threading.Lock()
+        self.jobs: dict[str, dict] = {}
+
+    @staticmethod
+    def ok_key(key: str) -> bool:
+        return bool(re.fullmatch(r"[0-9a-f]{8,40}", key or ""))
+
+    def path(self, key: str) -> Path | None:
+        if not self.ok_key(key):
+            return None
+        p = self.dir / f"{key}.mov"
+        return p if p.exists() else None
+
+    def begin(self, data: dict) -> dict:
+        key = str(data.get("key") or "")
+        w, h, n = data.get("width"), data.get("height"), data.get("frames")
+        if not self.ok_key(key) or not all(isinstance(v, int) and not isinstance(v, bool) for v in (w, h, n)):
+            raise ValueError("Solicitud inválida.")
+        if not (16 <= w <= 3840 and 16 <= h <= 3840 and 1 <= n <= 30 * 120):
+            raise ValueError("El texto es demasiado largo o grande.")
+        with self.lock:
+            for k in [k for k, j in self.jobs.items() if time.time() - j["t"] > 3600]:
+                shutil.rmtree(self.jobs.pop(k)["dir"], ignore_errors=True)
+            jid = secrets.token_hex(8)
+            folder = self.dir / "tmp" / jid
+            folder.mkdir(parents=True, exist_ok=True)
+            self.jobs[jid] = {"dir": folder, "key": key, "w": w // 2 * 2, "h": h // 2 * 2, "n": n, "got": set(), "t": time.time()}
+        return {"id": jid}
+
+    def frame(self, jid: str, n: int, body: bytes) -> None:
+        j = self.jobs.get(jid)
+        if not j or not 0 <= n < j["n"]:
+            raise ValueError("Ese texto ya no se está preparando.")
+        if len(body) > MAX_FRAME or body[:8] != b"\x89PNG\r\n\x1a\n":
+            raise ValueError("Un cuadro llegó mal.")
+        (j["dir"] / f"f{n:05d}.png").write_bytes(body)
+        j["got"].add(n)
+        j["t"] = time.time()
+
+    def end(self, jid: str) -> str:
+        j = self.jobs.pop(jid, None)
+        if not j:
+            raise ValueError("Ese texto ya no se está preparando.")
+        try:
+            if len(j["got"]) < j["n"]:
+                raise ValueError("Faltan cuadros del texto. Vuelve a intentarlo.")
+            out = self.dir / f"{j['key']}.mov"
+            tmp = out.with_name(out.stem + ".tmp.mov")
+            res = subprocess.run([self.ffmpeg, "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-framerate", "30",
+                                  "-i", str(j["dir"] / "f%05d.png"), "-vf", f"scale={j['w']}:{j['h']}", "-c:v", "qtrle", "-pix_fmt", "argb", str(tmp)],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=self.flags, timeout=600)
+            if res.returncode != 0 or not tmp.exists():
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError("No se pudo preparar el texto: " + (res.stderr or "")[-300:])
+            tmp.replace(out)
+            return j["key"]
+        finally:
+            shutil.rmtree(j["dir"], ignore_errors=True)

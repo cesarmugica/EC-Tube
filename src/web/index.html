@@ -267,6 +267,34 @@
     .ed-src .nm:hover:not(:disabled) { background: none; }
     .ed-src .x { padding: 2px 8px; background: none; color: var(--muted); border-radius: 999px; }
     .ed-src .x:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+    /* 6.7.0: pasos numerados y un solo visor */
+    .ed-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+    .ed-steps button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; }
+    .ed-steps button .n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); font-weight: 700; font-size: .8rem; }
+    .ed-steps button.on .n { background: var(--accent); color: #fff; } .ed-steps button.ok .n::after { content: ''; }
+    .ed-steps button.on { border-color: var(--accent); color: var(--text); }
+    .ed-step-h { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; font-size: 1.05rem; scroll-margin-top: calc(var(--vz-h, 0px) + 16px); }
+    .ed-step-h .n, #edFinalNum { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: .95rem; flex: none; }
+    #edStep4 { scroll-margin-top: calc(var(--vz-h, 0px) + 16px); }
+    .ed-sticky { position: sticky; top: 0; z-index: 30; background: var(--surface); padding: 6px 0 8px; margin: 0 -2px; }
+    .ed-visor { background: var(--surface-2, var(--bg)); border: 1px solid var(--border); border-radius: 14px; padding: 8px 10px 10px; margin: 4px 0 0; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+    .vz-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .vz-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vz-scr { display: grid; place-items: center; background: #000; border-radius: 10px; overflow: hidden; min-height: 60px; }
+    .vz-scr video { width: 100%; max-height: 27vh; display: block; background: #000; }
+    .ed-visor.auto-small .vz-scr { display: none; } .vz-hint { color: var(--muted); font-size: .85rem; }
+    .ed-visor.small .vz-scr video { max-height: 18vh; }
+    .vz-empty { color: var(--muted); margin: 20px; }
+    .ios { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: .9rem; color: var(--muted); }
+    .ios input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .ios .sl { position: relative; width: 46px; height: 26px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); transition: background .15s; }
+    .ios .sl::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+    .ios input:checked + .sl { background: #34c759; border-color: #34c759; } .ios input:checked + .sl::after { left: 22px; }
+    .ios input:focus-visible + .sl { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .ios .cur { color: var(--text); font-weight: 600; }
+    .vz-note { display: none; margin: 8px 0; color: var(--muted); font-size: .88rem; }
+    #edPanel.vid .vz-note { display: block; }
+    #edPanel.vid .eb-media, #edPanel.vid #edPlayerBox, #edPanel.vid #edPreviewBox video { display: none; }
     #edPlayerBox { margin-top: 12px; }
     #edPlayerBox audio { width: 100%; }
     #edPlayerBox video { width: 100%; max-height: 300px; background: #000; border-radius: 10px; }
@@ -320,6 +348,11 @@
     .an-stage .ovl { position: absolute; cursor: move; }
     /* 6.3.0 👻 efectos de ambiente */
     .an-stage canvas.fxcv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .an-stage canvas.txcv { z-index: 4; }
+    .an-stage .ovl.txt { border: 1px dashed transparent; z-index: 7; } .an-stage .ovl.txt.on, .an-stage .ovl.txt:hover { border-color: rgba(255,255,255,.7); }
+    .fxrows li.txi .r input[type=text] { flex: 1 1 260px; min-width: 180px; }
+    .fxrows li.txi .r select { max-width: 190px; }
+    .fxrows li.txi input[type=range] { width: 90px; vertical-align: middle; }
     .an-stage .fxosd { position: absolute; inset: 0; pointer-events: none; z-index: 6; font: 700 clamp(9px, 2.4cqh, 18px) Consolas, "Courier New", monospace; color: #eaffea; text-shadow: 0 0 4px rgba(120,255,140,.8), 0 0 2px #000; letter-spacing: .08em; container-type: size; }
     .an-stage .fxosd span { position: absolute; } .an-stage .fxosd .tl { top: 3.5%; left: 4%; } .an-stage .fxosd .tr { top: 3.5%; right: 4%; } .an-stage .fxosd .bl { bottom: 4%; left: 4%; } .an-stage .fxosd .br { bottom: 4%; right: 4%; }
     .an-stage .fxosd .tl i { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 6px #ff2a2a; }
@@ -618,10 +651,21 @@
           <label><input type="radio" name="edTrack" value="audio"><span>🎵 Pista de audio</span></label>
         </div>
       </div>
+      <div class="ed-sticky" id="edSticky">
+      <nav class="ed-steps" id="edSteps" aria-label="Pasos de la edición"></nav>
+      <div class="ed-visor" id="edVisor" hidden>
+        <div class="vz-bar"><span class="vz-title" id="edVisorTitle"></span><span class="vz-hint" id="edVisorHint" hidden>· En este paso lo ves en el lienzo de abajo</span><span class="grow"></span>
+          <label class="ios" title="Sin editar: el original o el fragmento que estás ajustando · Editado: cómo va a quedar, con todo"><span id="edVisorRawL">Sin editar</span><input type="checkbox" id="edVisorEdited"><span class="sl" aria-hidden="true"></span><span id="edVisorEdL">Editado</span></label>
+          <button type="button" class="secondary" id="edVisorFold" title="Hacer chico / grande el visor">▾</button></div>
+        <div class="vz-scr" id="edVisorScr"><p class="vz-empty" id="edVisorEmpty">Agrega un video para verlo aquí.</p></div>
+      </div>
+      </div>
+      <div class="ed-step-h" id="edStep1"><span class="n">1</span><b>Elige tus videos y corta los fragmentos</b></div>
       <div class="ed-sources" id="edSources"></div>
       <div id="edViewer" hidden>
         <p id="edNow"></p>
         <div class="scr-h" title="Aquí ves y escuchas el archivo original que tienes seleccionado. Marca un tramo en la onda de abajo y agrégalo con «➕ Agregar fragmento». Tu archivo no cambia."><span class="n">1</span><span>Fuente: el archivo original</span><span class="i">ⓘ ¿qué es?</span></div>
+        <p class="vz-note">👆 El video se ve arriba, en el visor (en «Sin editar»).</p>
         <div id="edPlayerBox" title="Aquí ves y escuchas el archivo original que tienes seleccionado. Marca un tramo en la onda de abajo y agrégalo con «➕ Agregar fragmento». Tu archivo no cambia."></div>
         <div class="wave" id="edWave" aria-label="Onda del audio: arrastra para marcar un tramo, clic para ir a ese punto"><canvas id="edCanvas"></canvas></div>
         <div class="wnav" id="edNav" title="Barra para moverte: arrástrala para ir a otra parte de la onda cuando tienes zoom"><div class="wthumb"></div></div>
@@ -651,7 +695,7 @@
         <p class="ed-help">Si la pista de audio dura más que el video, se corta al final; si dura menos, lo que falta queda en silencio.</p>
       </div>
       <div id="edBlocksHead" hidden>
-        <h3 class="ed-h3" id="edBlocksTitle">✂ Ajuste fino de cada fragmento</h3>
+        <div class="ed-step-h" id="edStep2"><span class="n">2</span><b id="edBlocksTitle">✂ Ajuste fino de cada fragmento y sus sonidos</b></div>
         <p class="ed-help">Cada fragmento tiene su propio bloque: escúchalo, ajusta su inicio y final en la onda (sin crear otro), elige si va tal cual, solo música o solo voz, y ponle sonidos encima. Para moverte con zoom: rueda del mouse = zoom · Shift + rueda, o la barra de abajo de la onda = moverte · clic con la rueda (o Alt) y arrastrar = moverte.</p>
       </div>
       <div id="edBlocks"></div>
@@ -661,20 +705,20 @@
       </div>
       <div id="anBox" hidden>
         <div class="fx-head">
-          <h3 class="ed-h3">🎬 Animaciones encima</h3>
+          <div class="ed-step-h" id="edStep3" style="margin:0"><span class="n">3</span><b>🎬 Animaciones, efectos y texto encima</b></div>
           <small>Personajes con tu texto en el letrero, efectos, cintillos o tus propias animaciones, encima del video.</small>
           <span style="flex:1"></span>
           <button class="secondary" type="button" id="anOpen">➕ Agregar animación</button>
         </div>
         <div class="scr-h" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><span class="n">2</span><span>Lienzo: aquí acomodas las animaciones</span><span class="i">ⓘ ¿qué es?</span></div>
-        <div class="an-stage" id="anStage" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><video class="base" id="anVideo" muted preload="auto"></video><canvas class="fxcv" id="anFxCv"></canvas><div class="fxosd" id="anFxOsd" hidden></div></div>
+        <div class="an-stage" id="anStage" title="No se reproduce: es como una foto del video final en el momento que eliges con «Viendo». Aquí acomodas las animaciones: arrástralas para moverlas y jala la esquina azul para cambiar su tamaño."><video class="base" id="anVideo" muted preload="auto"></video><canvas class="fxcv txcv" id="anTxCv"></canvas><canvas class="fxcv" id="anFxCv"></canvas><div class="fxosd" id="anFxOsd" hidden></div></div>
         <div class="an-time"><span>Viendo</span><input type="range" id="anScrub" min="0" max="1" step="0.01" value="0" aria-label="Momento del video que se ve en el lienzo"><span id="anTimeLbl">0:00.00</span></div>
         <p class="ed-help">Arrastra la animación en el lienzo para moverla y jala la esquina azul para cambiar su tamaño. En la línea de tiempo la mueves para elegir cuándo sale y estiras su borde derecho para cambiar cuánto dura.</p>
         <div class="fxline" id="anLine"></div>
         <ol class="fxrows" id="anRows"></ol>
       </div>
       <div class="eblk final" id="edFinal">
-        <div class="eb-h"><span class="num">★</span><b>Edición final</b><span class="grow"></span><span class="field" id="edTotal"></span></div>
+        <div class="eb-h" id="edStep4"><span class="num" id="edFinalNum">4</span><b>Edición final</b><span class="grow"></span><span class="field" id="edTotal"></span></div>
         <div class="lay-head"><b>🧩 Capas: cómo se acomodan los fragmentos</b><small>Arrástralos: encímalo con el anterior (uno se desvanece mientras entra el otro) o sepáralo (queda silencio). Doble clic = pegarlo otra vez.</small><span style="flex:1"></span><button class="link" type="button" id="edLayReset" hidden>↺ Pegar todos uno tras otro</button></div>
         <div class="layers" id="edLayers"></div>
         <p class="ed-help" id="edLayInfo"></p>
@@ -1373,6 +1417,40 @@
 
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      // 6.7.0 pasos y visor
+      "· En este paso lo ves en el lienzo de abajo": "· In this step you see it on the canvas below",
+      "🔤 Texto": "🔤 Text",
+      "Texto": "Text",
+      "Escribe tu texto…": "Type your text…",
+      "Estilo": "Style",
+      "(elige uno)": "(pick one)",
+      "✋ En el lienzo lo arrastras para moverlo y jalas la esquina azul para hacerlo más grande o más chico.": "✋ On the canvas, drag it to move it and pull the blue corner to make it bigger or smaller.",
+      "Preparando el texto «{0}»… {1} %": "Preparing the text “{0}”… {1} %",
+      "Uno de los textos no está listo. Vuelve a intentarlo.": "One of the texts is not ready. Try again.",
+      "Faltan cuadros del texto. Vuelve a intentarlo.": "Some frames of the text are missing. Try again.",
+      "Ese texto ya no se está preparando.": "That text is no longer being prepared.",
+      "El texto es demasiado largo o grande.": "The text is too long or too big.",
+      "Sin editar": "Unedited",
+      "Editado": "Edited",
+      "Agrega un video para verlo aquí.": "Add a video to see it here.",
+      "Elige tus videos y corta los fragmentos": "Choose your videos and cut the fragments",
+      "✂ Ajuste fino de cada fragmento y sus sonidos": "✂ Fine-tune each fragment and its sounds",
+      "🎬 Animaciones, efectos y texto encima": "🎬 Animations, effects and text on top",
+      "👆 El video se ve arriba, en el visor (en «Sin editar»).": "👆 The video shows above, in the viewer (in “Unedited”).",
+      "👆 Este fragmento se ve arriba, en el visor, cuando lo reproduces.": "👆 This fragment shows above, in the viewer, when you play it.",
+      "👆 Se ve arriba, en el visor, en «Editado».": "👆 It shows above, in the viewer, in “Edited”.",
+      "Original: {0}": "Original: {0}",
+      "Fragmento {0}: {1}": "Fragment {0}: {1}",
+      "Editado: como va a quedar": "Edited: how it will look",
+      "Armando la vista previa…": "Building the preview…",
+      "Editado: presiona el interruptor otra vez para armarla": "Edited: press the switch again to build it",
+      "Primero agrega un fragmento: lo editado se arma con tus fragmentos.": "First add a fragment: the edited version is built from your fragments.",
+      "Elige y corta": "Choose and cut",
+      "Ajuste fino y sonidos": "Fine-tune and sounds",
+      "Animaciones, efectos y texto": "Animations, effects and text",
+      "Ese paso aparece cuando agregas tu primer fragmento.": "That step appears when you add your first fragment.",
+      "Sin editar: el original o el fragmento que estás ajustando · Editado: cómo va a quedar, con todo": "Unedited: the original or the fragment you are adjusting · Edited: how it will look, with everything",
+      "Hacer chico / grande el visor": "Make the viewer small / big",
       // 6.4.0 🎞 Crear IO-Short
       "✋ Arrastra el texto o el logo en la vista previa para ponerlos donde quieras (se pegan al centro).": "✋ Drag the text or the logo in the preview to put them wherever you want (they snap to the center).",
       "↺ Acomodar como al principio": "↺ Arrange as at the start",
@@ -2776,7 +2854,7 @@
         let data; try { data = JSON.parse(localStorage.getItem('ectube-edit') || 'null'); } catch (_) {}
         if (!data) { this.render(); return; }
         this.fx = Array.isArray(data.fx) ? data.fx.filter(x => x && x.id) : [];
-        this.ov = Array.isArray(data.ov) ? data.ov.filter(x => x && (x.id || x.kind === 'banner' || (x.kind === 'fx' && FXMETA[x.fx]))) : [];
+        this.ov = Array.isArray(data.ov) ? data.ov.filter(x => x && (x.id || x.kind === 'banner' || x.kind === 'text' || (x.kind === 'fx' && FXMETA[x.fx]))) : [];
         this.setKind(data.kind === 'video' ? 'video' : 'audio');
         $('#edSmooth').checked = data.smooth !== false;
         const tokens = [];
@@ -2804,7 +2882,8 @@
         this.kind = kind; document.querySelector(`input[name=edKind][value=${kind}]`).checked = true;
         $('#edHelpAudio').hidden = kind !== 'audio'; $('#edHelpVideo').hidden = $('#edVideoOpts').hidden = kind !== 'video';
         $('#anBox').hidden = kind !== 'video';
-        this.syncTracks();
+        $('#edPanel').classList.toggle('vid', kind === 'video');
+        this.syncTracks(); if (typeof Visor !== 'undefined') { Visor.sync(); Steps.render(); }
       },
       setVAudio(v) { this.vaudio = v; $('#edVAudio').value = v; this.syncTracks(); },
       other() { return this.kind === 'video' && this.vaudio === 'other'; },
@@ -2843,7 +2922,7 @@
         if (!this.sources.length) { this.active = -1; this.unload(); } else this.select(Math.min(i, this.sources.length - 1));
         this.save(); this.render();
       },
-      unload() { if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); } this.el = null; $('#edPlayerBox').innerHTML = ''; $('#edViewer').hidden = true; },
+      unload() { if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); Visor.forget(this.el); this.el.remove(); } this.el = null; $('#edPlayerBox').innerHTML = ''; $('#edViewer').hidden = true; },
       async select(i, range) {
         const m = this.sources[i]; if (!m) return;
         if (this.other()) this.setTrack(m.kind === 'audio' ? 'audio' : this.track);
@@ -2867,6 +2946,7 @@
           });
           el.addEventListener('pause', () => { this.playAll = false; this.selPlay = false; });
           el.addEventListener('seeked', () => this.draw());
+          Visor.setRaw(el, tf('Original: {0}', m.name));
         }
         if (!m.peaks) {
           $('#edWaveInfo').textContent = t('Leyendo la onda…'); this.draw();
@@ -2900,7 +2980,7 @@
           g.fillStyle = m.color; g.font = '600 11px Segoe UI, sans-serif'; g.fillText(mark + (n + 1), X(f.start) + 3, 12);
         }));
       },
-      prev() { return $('#edPreviewBox audio, #edPreviewBox video'); },
+      prev() { return $('#edPreviewBox audio, #edPreviewBox video') || $('#edVisorScr .ed-prev'); },
       prevStale: false, prevAll: false, rawCut: false, afterPreview: null, armed: false, selPlay: false, playAll: false,
       // Edición final: «all» = la unión completa · «cut» = solo lo marcado (Empieza en / Termina en)
       // «all» = la unión completa · «cut» = solo lo marcado, SIN efectos · «final» = lo marcado CON la entrada / salida suave
@@ -2908,6 +2988,7 @@
       playFinal(what) {
         if (!this.frags.length || this.job) return;
         if (!this.prev() || this.prevStale) { this.afterPreview = () => this.playFinal(what); this.run(true); return; }
+        Visor.setEdited(true);  // lo editado se ve en el visor
         const p = this.prev(), [a, b] = this.cut || [0, this.total()];
         this.pauseAll(p); this.prevAll = what === 'all'; this.rawCut = what === 'cut'; this.cutEnd = what === 'all' ? null : b;
         p.currentTime = what === 'all' ? 0 : a; p.play().catch(() => {});
@@ -2928,7 +3009,7 @@
           const job = await api('/api/edit', {kind: this.kind, preview: true, slot: 'salida', mode: 'original', smooth: $('#edSmooth').checked, fragments: pack(this.frags, 'main'),
             audio_mode: this.kind === 'video' ? this.vaudio : 'own', audio_fragments: this.other() ? pack(this.afrags, 'audio') : [],
             cut: this.cut, fade_in: this.fadeVals().fi, fade_out: this.fadeVals().fo, effects,
-            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume}) => ({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume})) : []});
+            overlays: this.kind === 'video' ? await An.payload(msg => this.say(msg)) : []});
           for (;;) {
             await new Promise(ok => setTimeout(ok, 500));
             const st = await api('/api/edit/' + job.id);
@@ -3005,7 +3086,7 @@
         el.className = 'eblk'; el.dataset.u = uid;
         el.innerHTML = `<div class="eb-h"><span class="num"></span><span class="dot" style="background:${m.color}"></span><b title="${esc(m.name)}">${esc(m.name)}</b><span class="dur"></span><span class="okb"></span><span class="grow"></span>
             <select data-k="mode" aria-label="${t('Voz y música de este fragmento')}" title="${t('Voz y música de este fragmento')}"><option value="original">${t('✂ Tal cual (voz y música)')}</option><option value="music">${t('🎵 Solo música (quitar la voz)')}</option><option value="voice">${t('🎤 Solo voz (quitar la música)')}</option></select></div>
-          <div class="eb-media"><${tag} preload="metadata" playsinline></${tag}></div>
+          <div class="eb-media"><${tag} preload="metadata" playsinline></${tag}></div><p class="vz-note">${t('👆 Este fragmento se ve arriba, en el visor, cuando lo reproduces.')}</p>
           <div class="eb-play"><button type="button" class="secondary" data-a="play" title="${t('Reproducir este fragmento')}">▶</button><input type="range" data-a="seek" min="0" max="1" step="0.01" value="0" aria-label="${t('Posición dentro del fragmento')}"><span class="tl"></span></div>
           <div class="wave" aria-label="${t('Onda del fragmento: arrastra sus bordes blancos para ajustar el inicio o el final')}"><canvas></canvas></div>
           <div class="wnav" title="${t('Barra para moverte: arrástrala para ir a otra parte de la onda cuando tienes zoom')}"><div class="wthumb"></div></div>
@@ -3049,7 +3130,7 @@
       },
       dropBlock(uid) {
         const b = this.blk[uid]; if (!b) return;
-        b.media.pause(); b.media.removeAttribute('src'); b.media.load(); b.el.remove(); delete this.blk[uid];
+        b.media.pause(); b.media.removeAttribute('src'); b.media.load(); Visor.forget(b.media); b.media.remove(); b.el.remove(); delete this.blk[uid];
       },
       fragView(b) { const F = this.fragOf(b.uid); if (!F) return; const pad = Math.max(0.5, (F.end - F.start) * 0.15); b.wv.setView(F.start - pad, F.end + pad); },
       tickBlock(b) {
@@ -3069,6 +3150,7 @@
         ['start', 'end'].forEach(k => { const inp = el.querySelector(`.ed-times [data-k=${k}]`); if (document.activeElement !== inp) inp.value = fmt2(F[k]); });
         el.querySelector('.len').textContent = tf('Tramo: {0}', fmt2(F.end - F.start));
         el.querySelector('.eb-fx').hidden = tr !== 'main';
+        b.media.muted = this.kind === 'video' && tr === 'main' && this.vaudio !== 'own';  // «🔇 Sin audio» u «otra pista»: el fragmento no suena con el audio del video
         el.classList.toggle('on', this.focus === b.uid);
         const sk = el.querySelector('[data-a=seek]'); sk.min = F.start; sk.max = F.end;
         if (!b.viewSet && m && m.duration) { b.viewSet = true; this.fragView(b); }
@@ -3139,6 +3221,7 @@
       },
       setFocus(uid, scroll) {
         this.focus = uid;
+        { const b = this.blk[uid], F = this.fragOf(uid); if (b && F && this.trackOf(uid) === 'main') Visor.setRaw(b.media, tf('Fragmento {0}: {1}', this.frags.indexOf(F) + 1, (this.src(F.token) || {}).name || '')); }
         Object.values(this.blk).forEach(b => b.el.classList.toggle('on', b.uid === uid));
         document.querySelectorAll('#edFrags li[data-u], #edAFrags li[data-u]').forEach(li => li.classList.toggle('editing', li.dataset.u === uid));
         if (scroll && this.blk[uid]) this.blk[uid].el.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -3256,7 +3339,7 @@
         $('#edAddFrag').textContent = this.editing >= 0 ? tf('✔ Actualizar fragmento {0}', (this.editTrack === 'audio' ? '♪' : '') + (this.editing + 1))
           : t(this.other() && this.track === 'audio' ? '➕ Agregar a la pista de audio' : this.other() ? '➕ Agregar a la pista de video' : '➕ Agregar fragmento');
         $('#edCancelEdit').hidden = this.editing < 0;
-        this.renderBlocks(); this.renderLayers(); this.renderFinal();
+        this.renderBlocks(); this.renderLayers(); this.renderFinal(); if (typeof Steps !== 'undefined') { Steps.render(); Visor.sync(); }
         this.draw(); Fx.render(); if (typeof An !== 'undefined') An.render();
       },
       playRange(a, b) { if (!this.el) return; this.pauseAll(this.el); this.armed = true; this.playAll = false; this.el.currentTime = a; this.playEnd = b; this.el.play().catch(() => {}); },
@@ -3280,7 +3363,7 @@
               this.fx.filter(f => (f.place || 'over') === 'over' && this.offsetOf(f.frag) >= 0).forEach(f => one(f, this.offsetOf(f.frag) + f.at, false));
               return out;
             })(),
-            overlays: this.kind === 'video' ? this.ov.map(({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume}) => ({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume})) : []});
+            overlays: this.kind === 'video' ? await An.payload(msg => this.say(msg)) : []});
           this.job = job.id; this.render();
           const poll = async () => {
             let st; try { st = await api('/api/edit/' + job.id); } catch (error) { this.job = null; this.render(); this.say(t(error.message)); return; }
@@ -3299,9 +3382,12 @@
             if (preview) {
               const tag = this.kind === 'video' ? 'video' : 'audio';
               const d3 = t('Es la unión de tus fragmentos, con sus capas, sonidos y animaciones, completa (todavía sin recorte). Su ▶ toca solo lo marcado y con la entrada / salida suave (como se va a guardar); «▶ Escuchar todo» la toca completa. Si cambias algo, se vuelve a armar sola.');
-              $('#edPreviewBox').innerHTML = `<div class="scr-h" title="${d3}"><span class="n">${this.kind === 'video' ? 3 : 2}</span><span>${t('Unión de los fragmentos (todavía sin recorte)')}</span><span class="i">${t('ⓘ ¿qué es?')}</span></div><${tag} controls src="/media/${st.media.token}" title="${d3}"></${tag}>`;
+              { const old = $('#edVisorScr .ed-prev'); if (old) { old.pause(); Visor.forget(old); old.remove(); } }
+              $('#edPreviewBox').innerHTML = `<div class="scr-h" title="${d3}"><span class="n">${this.kind === 'video' ? 4 : 3}</span><span>${t('Unión de los fragmentos (todavía sin recorte)')}</span><span class="i">${t('ⓘ ¿qué es?')}</span></div><${tag} controls src="/media/${st.media.token}" title="${d3}"></${tag}>`;
               this.prevStale = false;
-              this.hookPreview(st.media.token);
+              { const pv = $('#edPreviewBox audio, #edPreviewBox video'); if (pv) pv.classList.add('ed-prev'); }
+              if (this.kind === 'video') $('#edPreviewBox').insertAdjacentHTML('beforeend', `<p class="vz-note">${t('👆 Se ve arriba, en el visor, en «Editado».')}</p>`);
+              this.hookPreview(st.media.token); Visor.sync();
               this.say(t('Vista previa lista. No se guarda: cuando te guste, presiona «💾 Guardar edición».'), true);
               const then = this.afterPreview || (() => this.playFinal('all')); this.afterPreview = null; then();
             } else {
@@ -3316,6 +3402,69 @@
         } catch (error) { this.job = null; this.render(); const msg = error.message || ''; this.say(msg.startsWith('Pista de audio: ') ? t('🎵 Pista de audio') + ': ' + t(msg.slice(16)) : t(msg)); }
       },
     };
+
+    // ---------- 6.7.0: un solo visor para todos los pasos (Sin editar / Editado) ----------
+    const Visor = {
+      raw: null, rawTitle: '', edited: false, shown: null, small: false,
+      on() { return Edit.kind === 'video'; },
+      home(el) { if (el && !el._home && el.parentElement && el.parentElement.id !== 'edVisorScr') el._home = el.parentElement; },
+      put(el) {  // mover el reproductor al visor (moverlo lo pausa: solo se hace antes de darle ▶)
+        if (this.shown === el) return;
+        if (this.shown) this.back(this.shown);
+        if (el) { this.home(el); $('#edVisorScr').appendChild(el); el.controls = true; }
+        this.shown = el || null; $('#edVisorEmpty').hidden = !!el;
+      },
+      back(el) {
+        if (!el) return;
+        if (el._home && el._home.isConnected && el.isConnected) { el._home.appendChild(el); if (!el._home.closest('#edPlayerBox, #edPreviewBox')) el.controls = false; }
+        if (this.shown === el) this.shown = null;
+      },
+      forget(el) { if (this.raw === el) this.raw = null; if (this.shown === el) { this.shown = null; $('#edVisorEmpty').hidden = false; } },
+      setRaw(el, title) { this.raw = el; this.rawTitle = title; if (!this.edited) this.sync(); },
+      setEdited(on) { this.edited = on; $('#edVisorEdited').checked = on; this.sync(); },
+      sync() {
+        const box = $('#edVisor');
+        box.hidden = !this.on() || !Edit.sources.length;
+        if (!this.on()) { if (this.shown) this.back(this.shown); return; }
+        const p = Edit.prev();
+        const want = this.edited ? (p && !Edit.prevStale ? p : null) : this.raw;
+        this.put(want);
+        $('#edVisorTitle').textContent = this.edited ? (want ? t('Editado: como va a quedar') : Edit.job ? t('Armando la vista previa…') : t('Editado: presiona el interruptor otra vez para armarla')) : (this.rawTitle || t('Sin editar'));
+        $('#edVisorRawL').classList.toggle('cur', !this.edited); $('#edVisorEdL').classList.toggle('cur', this.edited);
+      },
+    };
+    $('#edVisorEdited').addEventListener('change', e => {
+      const on = e.target.checked; Edit.pauseAll(); Visor.edited = on;
+      if (on && Edit.frags.length && (!Edit.prev() || Edit.prevStale)) { Edit.afterPreview = () => Visor.sync(); Edit.run(true); }
+      if (on && !Edit.frags.length) Edit.say(t('Primero agrega un fragmento: lo editado se arma con tus fragmentos.'));
+      Visor.sync();
+    });
+    $('#edVisorFold').addEventListener('click', () => { Visor.small = !Visor.small; $('#edVisor').classList.toggle('small', Visor.small); $('#edVisorFold').textContent = Visor.small ? '▴' : '▾'; Visor.sync(); });
+    // ---------- 6.7.0: los pasos numerados ----------
+    const Steps = {
+      list() {
+        const vid = Edit.kind === 'video';
+        return [['#edStep1', t('Elige y corta'), Edit.frags.length > 0], ['#edStep2', t('Ajuste fino y sonidos'), Edit.frags.length > 0 && Edit.frags.every(f => f.ok)],
+          ...(vid ? [['#edStep3', t('Animaciones, efectos y texto'), Edit.ov.length > 0]] : []), ['#edStep4', t('Edición final'), false]];
+      },
+      render() {
+        const L = this.list(); $('#edFinalNum').textContent = L.length; this.cur = Math.min(this.cur || 0, L.length - 1);
+        $('#edSteps').innerHTML = L.map(([sel, name, ok], i) => `<button type="button" class="secondary${i === this.cur ? ' on' : ''}${ok ? ' ok' : ''}" data-step="${sel}"><span class="n">${ok ? '✓' : i + 1}</span>${esc(name)}</button>`).join('');
+      },
+      watch() {  // cuál paso estás viendo (según dónde vas en la página)
+        if ($('#tabEdit').hidden) return;
+        const L = this.list(), mid = ($('#edSticky').offsetHeight || 0) + Math.min(220, window.innerHeight * 0.25); let cur = 0;
+        L.forEach(([sel], i) => { const el = $(sel); if (el && el.offsetParent && el.getBoundingClientRect().top < mid) cur = i; });
+        if (cur !== this.cur) {
+          this.cur = cur; this.render();
+          // en el paso 3 el lienzo ya muestra el video: el visor se hace chiquito para no taparlo
+          const s3 = L[cur] && L[cur][0] === '#edStep3'; $('#edVisor').classList.toggle('auto-small', s3); $('#edVisorHint').hidden = !s3;
+        }
+      },
+    };
+    $('#edSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; const el = $(b.dataset.step); if (el && el.offsetParent) el.scrollIntoView({behavior: 'smooth', block: 'start'}); else Edit.say(t('Ese paso aparece cuando agregas tu primer fragmento.')); });
+    addEventListener('scroll', () => Steps.watch(), {passive: true});
+    new ResizeObserver(() => document.documentElement.style.setProperty('--vz-h', $('#edSticky').offsetHeight + 'px')).observe($('#edSticky'));
 
     // ---------- Sonidos encima (efectos): siempre suenan ENCIMA del audio o video final ----------
     const Fx = {
@@ -3724,7 +3873,7 @@
     const An = {
       lib: null, tab: 'text', pick: null, color: '#FE2C55', T: 0, drag: null,
       COLORS: ['#FE2C55', '#25F4EE', '#8569ff', '#f2c94c', '#25c2a0'],
-      TABS: [['text', '🪧 Con letrero (texto)'], ['fx', '✨ Efectos (sin texto)'], ['ambient', '👻 Efectos de ambiente'], ['banner', '📢 Cintillo de texto'], ['mine', '⭐ Mis animaciones']],
+      TABS: [['words', '🔤 Texto'], ['text', '🪧 Con letrero (texto)'], ['fx', '✨ Efectos (sin texto)'], ['ambient', '👻 Efectos de ambiente'], ['banner', '📢 Cintillo de texto'], ['mine', '⭐ Mis animaciones']],
       total() { return Edit.total(); },
       size() { const v = $('#anVideo'); return [v.videoWidth || 1280, v.videoHeight || 720]; },
       find(id) { return (this.lib?.items || []).find(x => x.id === id); },
@@ -3747,8 +3896,8 @@
         const lib = this.lib || {items: [], bank: {}}, q = $('#anSearch').value.trim().toLowerCase();
         const bank = this.bankHtml(lib.bank || {}); $('#anBank').innerHTML = bank; $('#anBank').hidden = !bank;
         const count = g => lib.items.filter(x => x.group === g).length;
-        $('#anTabs').innerHTML = this.TABS.map(([k, label]) => `<button type="button" class="secondary${this.tab === k ? ' on' : ''}" data-tab="${k}">${t(label)}${k === 'ambient' ? ` (${ECFX.LIST.length})` : k !== 'banner' ? ` (${count(k)})` : ''}</button>`).join('');
-        $('#anSearch').hidden = this.tab === 'banner' || this.tab === 'ambient';
+        $('#anTabs').innerHTML = this.TABS.map(([k, label]) => `<button type="button" class="secondary${this.tab === k ? ' on' : ''}" data-tab="${k}">${t(label)}${k === 'words' ? '' : k === 'ambient' ? ` (${ECFX.LIST.length})` : k !== 'banner' ? ` (${count(k)})` : ''}</button>`).join('');
+        $('#anSearch').hidden = this.tab === 'banner' || this.tab === 'ambient' || this.tab === 'words';
         if (this.tab === 'banner') {
           $('#anGrid').innerHTML = `<div class="an-stage" style="aspect-ratio:16/5;max-width:100%;background:#2a2f33"><div class="ovl" style="left:10%;top:22%;width:80%;height:56%"><div class="bn" id="anBnPrev" style="--c:${this.color};font-size:22px"></div></div></div>`;
           $('#anPick').innerHTML = `<input type="text" id="anText" maxlength="300" placeholder="${t('Texto del cintillo (puedes poner emojis 🎉)')}" value="${esc(this.lastText || '')}">
@@ -3757,6 +3906,7 @@
           $('#anBnPrev').textContent = $('#anText').value || t('Tu texto aquí'); $('#anNote').hidden = true; return;
         }
         if (this.tab === 'ambient') { this.renderAmbient(q); return; }
+        if (this.tab === 'words') { this.renderWords(); return; }
         $('#anNote').hidden = this.tab !== 'fx';
         let items = lib.items.filter(x => q ? true : x.group === this.tab);
         if (q) items = items.filter(x => x.name.toLowerCase().includes(q));
@@ -3782,6 +3932,15 @@
         const sel = ECFX.LIST.find(x => 'fx:' + x.id === this.pick);
         $('#anPick').innerHTML = sel ? `<b>${sel.icon} ${esc(t(sel.name))}</b><span class="ed-help" style="margin:0;flex:1">${esc(t(sel.desc))}</span><button type="button" id="anAdd">➕ ${t('Agregar')}</button>`
           : `<span class="ed-help" style="margin:0">${t('Elige un efecto (se mueve al pasar el mouse). Van sobre todo el video, en el tramo que tú digas: ideales para historias de terror y relatos.')}</span>`;
+      },
+      // 🔤 texto encima (6.7.0): los mismos estilos de letra del IO-Short
+      renderWords() {
+        $('#anNote').hidden = true;
+        const X = window.IOTEXT; if (!X) { $('#anGrid').textContent = '…'; return; }
+        if (!this.pick || !this.pick.startsWith('tp:')) this.pick = 'tp:clean';
+        $('#anGrid').innerHTML = `<div class="io-tpre" style="grid-column:1/-1">${X.TPRESETS.map(([k, n, p]) => `<button type="button" class="secondary${this.pick === 'tp:' + k ? ' on' : ''}" data-id="tp:${k}" style="font-family:'${p.font}',sans-serif;color:${/^#[0-3]/.test(p.color) ? 'var(--text)' : p.color}">${esc(t(n))}</button>`).join('')}</div>`;
+        $('#anPick').innerHTML = `<input type="text" id="anText" maxlength="120" placeholder="${t('Escribe tu texto…')}" value="${esc(this.lastText || '')}"><button type="button" id="anAdd">➕ ${t('Agregar')}</button>`;
+        setTimeout(() => $('#anText') && $('#anText').focus(), 0);
       },
       fxHover(tile, on) {
         const cv = tile.querySelector('canvas'); if (!cv) return;
@@ -3818,7 +3977,12 @@
         const [W, H] = this.size(), T = Math.min(this.T, Math.max(0, this.total() - 0.2)), text = $('#anText') ? $('#anText').value.trim() : '';
         this.lastText = text;
         let o;
-        if (this.tab === 'ambient') {
+        if (this.tab === 'words') {
+          if (!text) { $('#anText').focus(); return; }
+          const X = window.IOTEXT, pre = (X.TPRESETS.find(p => 'tp:' + p[0] === this.pick) || X.TPRESETS[0])[2];
+          o = {kind: 'text', name: t('Texto'), text, st: X.tstyle(pre), anim: 'up', size: 90, at: T, dur: 4, x: 0.2, y: 0.42, w: 0.6, h: 0.1, pop: false, lock: true};
+          X.fonts([o.st.font]).then(() => this.paint());
+        } else if (this.tab === 'ambient') {
           const id = (this.pick || '').slice(3), m = FXMETA[id]; if (!m) return;
           const [sec, pw] = FXDEF[id];
           o = {kind: 'fx', fx: id, name: m.name, at: T, dur: sec, power: pw, sound: true, volume: 80, seed: Math.round(Math.random() * 1e4) / 1e4,
@@ -3862,9 +4026,15 @@
       paint() {
         const st = $('#anStage'); st.querySelectorAll('.ovl').forEach(x => x.remove());
         if (Edit.kind !== 'video') return;
-        this.paintFx();
+        this.paintFx(); this.paintText();
         Edit.ov.forEach((o, i) => {
           if (o.kind === 'fx') return;  // 👻 van en su propio lienzo (paintFx)
+          if (o.kind === 'text') {  // 🔤 se dibuja en su lienzo (paintText); aquí solo su cuadro para moverlo y agrandarlo
+            const live = this.T >= o.at && this.T <= o.at + o.dur; if (!live && i !== Edit.ovOn) return;
+            const el = document.createElement('div'); el.className = 'ovl txt' + (i === Edit.ovOn ? ' on' : '') + (live ? '' : ' off'); el.dataset.ov = i;
+            Object.assign(el.style, {left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%'});
+            el.insertAdjacentHTML('beforeend', '<div class="rs" title="' + t('Jala para cambiar el tamaño') + '"></div>'); st.appendChild(el); return;
+          }
           const live = this.T >= o.at && this.T <= o.at + o.dur;
           if (!live && i !== Edit.ovOn) return;
           const el = document.createElement('div'); el.className = 'ovl' + (i === Edit.ovOn ? ' on' : '') + (live ? '' : ' off'); el.dataset.ov = i;
@@ -3891,6 +4061,63 @@
             vid.requestVideoFrameCallback(onFrame);
           }
         });
+      },
+      // 🔤 los textos que tocan en el momento T (y el que eliges, aunque no toque, un poco transparente)
+      textAt(ctx, o, W, H, tt, faded) {
+        const X = window.IOTEXT; if (!X || !o.text) return null;
+        const U = H / 1080, size = (o.size || 90) * U, L = X.styled(o.text, X.tstyle(o.st), size, U, Math.max(0, tt));
+        const cx = (o.x + o.w / 2) * W, cy = (o.y + o.h / 2) * H;
+        ctx.save(); if (faded) ctx.globalAlpha = 0.35;
+        X.drawText(ctx, L, faded ? 'none' : (o.anim || 'up'), tt / 0.9, tt, cx, cy, U, Math.floor(tt * 30), X.tstyle(o.st).color);
+        ctx.restore();
+        return L;
+      },
+      paintText() {
+        const cv = $('#anTxCv'), st = $('#anStage'), W = Math.max(2, Math.round(st.clientWidth)), H = Math.max(2, Math.round(st.clientHeight));
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H);
+        Edit.ov.forEach((o, i) => {
+          if (o.kind !== 'text') return;
+          const live = this.T >= o.at && this.T <= o.at + o.dur; if (!live && i !== Edit.ovOn) return;
+          const L = this.textAt(ctx, o, W, H, live ? this.T - o.at : 99, !live);
+          if (L && !(this.drag && this.drag.i === i && this.drag.mode === 'size')) {  // su cuadro = lo que mide el texto (el centro se queda donde está)
+            const cx = o.x + o.w / 2, cy = o.y + o.h / 2; o.w = Math.max(0.02, L.tw / W); o.h = Math.max(0.02, L.th / H); o.x = cx - o.w / 2; o.y = cy - o.h / 2;
+          }
+        });
+      },
+      // al guardar o armar la vista previa: cada texto se dibuja cuadro por cuadro (con transparencia) y EC-Tube lo pone encima
+      async payload(say) {
+        const out = [];
+        for (const o of Edit.ov) {
+          if (o.kind !== 'text') { const {id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume} = o; out.push({id, kind, text, color, at, dur, x, y, w, h, pop, fx, power, seed, sound, volume}); continue; }
+          if (!o.text || !window.IOTEXT) continue;
+          const key = await this.prepText(o, say);
+          out.push({kind: 'textfile', key, at: o.at, dur: o.dur, x: 0, y: 0, w: 1, h: 1});
+        }
+        return out;
+      },
+      async prepText(o, say) {
+        const X = window.IOTEXT, v = $('#anVideo');
+        let W = v.videoWidth || 1920, H = v.videoHeight || 1080; const sc = Math.min(1, 1920 / Math.max(W, H)); W = Math.round(W * sc / 2) * 2; H = Math.round(H * sc / 2) * 2;
+        const n = Math.max(1, Math.round(o.dur * 30));
+        const sig = JSON.stringify([o.text, X.tstyle(o.st), o.size, o.anim, Math.round(o.dur * 1000), Math.round((o.x + o.w / 2) * 1e4), Math.round((o.y + o.h / 2) * 1e4), W, H, 'tx1']);
+        let h1 = 0x811c9dc5, h2 = 0x01000193; for (let i = 0; i < sig.length; i++) { const c = sig.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; }
+        const key = h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+        if ((await api('/api/textov/has', {key})).has) return key;
+        await X.fonts([X.tstyle(o.st).font]);
+        const job = await api('/api/textov/begin', {key, width: W, height: H, frames: n});
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+        const keep = {x: o.x, y: o.y, w: o.w, h: o.h}, pending = new Set();
+        for (let k = 0; k < n; k++) {
+          ctx.clearRect(0, 0, W, H); this.textAt(ctx, {...o, ...keep}, W, H, k / 30, false);
+          const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+          const p = fetch(`/api/textov/frame?id=${job.id}&n=${k}`, {method: 'POST', headers: {'X-EC-Tube': 'textov', 'Content-Type': 'image/png'}, body: blob})
+            .then(r => r.json()).then(d => { if (!d.ok) throw new Error(d.error); }).finally(() => pending.delete(p));
+          pending.add(p); if (pending.size >= 4) await Promise.race(pending);
+          if (say && k % 10 === 0) say(tf('Preparando el texto «{0}»… {1} %', o.text.slice(0, 24), Math.round(k / n * 100)));
+        }
+        await Promise.all(pending);
+        return (await api('/api/textov/end', {id: job.id})).key;
       },
       // 👻 el efecto de ambiente que toca en el momento T, encima de todo (y lo que le hace a la imagen)
       fxPlayer: null,
@@ -3935,13 +4162,14 @@
         for (let s = 0; s < T; s += step) html += `<span class="tick" style="left:${s / T * 100}%">${fmt2(s).replace(/\.00$/, '')}</span>`;
         Edit.ov.forEach((o, i) => {
           const out = o.at >= T, w = Math.min(o.dur, Math.max(0, T - o.at)) / T * 100;
-          html += `<div class="chip an${i === Edit.ovOn ? ' on' : ''}${out ? ' out' : ''}" data-ov="${i}" style="left:${Math.min(o.at / T * 100, 99)}%;width:${w}%;top:${2 + lane[i] * 24}px" title="${esc(o.kind === 'fx' ? t(o.name) : o.name)} · ${fmt2(o.at)} · ${fmt2(o.dur)}">${o.kind === 'fx' ? '👻 ' + esc(t(o.name)) : (o.kind === 'banner' ? '📢' : '🎬') + ' ' + esc(o.text || o.name)}<span class="grip"></span></div>`;
+          html += `<div class="chip an${i === Edit.ovOn ? ' on' : ''}${out ? ' out' : ''}" data-ov="${i}" style="left:${Math.min(o.at / T * 100, 99)}%;width:${w}%;top:${2 + lane[i] * 24}px" title="${esc(o.kind === 'fx' ? t(o.name) : o.name)} · ${fmt2(o.at)} · ${fmt2(o.dur)}">${o.kind === 'fx' ? '👻 ' + esc(t(o.name)) : o.kind === 'text' ? '🔤 ' + esc(o.text) : (o.kind === 'banner' ? '📢' : '🎬') + ' ' + esc(o.text || o.name)}<span class="grip"></span></div>`;
         });
         html += `<div class="head" id="anHead"></div>`; line.innerHTML = html; this.lineHead();
         const [W, H] = this.size(), px = (v, n) => Math.round(v * n);
         $('#anRows').innerHTML = Edit.ov.map((o, i) => {
           const out = o.at >= T, cut = !out && o.at + o.dur > T + 0.01;
           if (o.kind === 'fx') return this.fxRow(o, i, out, cut);
+          if (o.kind === 'text') return this.textRow(o, i, out, cut);
           const textCell = o.kind === 'banner' ? `<input class="tx" data-k="text" value="${esc(o.text)}" placeholder="${t('Texto del cintillo')}"><span class="sw">${this.COLORS.map(c => `<button type="button" data-color="${c}" class="${c === o.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</span>`
             : o.hasText ? `<input class="tx" data-k="text" value="${esc(o.text)}" placeholder="${t('Texto del letrero')}">` : `<span class="note">${t('Esta animación no muestra texto.')}</span>`;
           return `<li data-ov="${i}" class="an${i === Edit.ovOn ? ' on' : ''}">
@@ -3962,6 +4190,30 @@
             ${out ? `<span class="warn">${t('⚠ Queda después del final del video: no se va a ver. Muévela más atrás.')}</span>` : cut ? `<span class="warn">${t('Se corta al final del video.')}</span>` : ''}</li>`;
         }).join('');
         this.seek(this.T);
+      },
+      textRow(o, i, out, cut) {
+        const X = window.IOTEXT, s = X ? X.tstyle(o.st) : {}, opt = (list, cur) => list.map(([k, n]) => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(t(n))}</option>`).join('');
+        const fonts = X ? `<optgroup label="${t('Las de EC-Tube')}">${X.IOFONTS.map(([f, n]) => `<option value="${f}"${f === s.font ? ' selected' : ''}>${esc(t(n))}</option>`).join('')}</optgroup><optgroup label="${t('Las de Windows')}">${X.FONTS.map(f => `<option value="${esc(f)}"${f === s.font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</optgroup>` : '';
+        return `<li data-ov="${i}" class="an txi${i === Edit.ovOn ? ' on' : ''}">
+          <div class="r"><span class="nm">🔤 ${t('Texto')}</span><input type="text" data-k="text" maxlength="120" value="${esc(o.text)}">
+            <label>${t('Estilo')} <select data-k="tpre"><option value="">${t('(elige uno)')}</option>${X ? opt(X.TPRESETS.map(p => [p[0], p[1]]), '') : ''}</select></label></div>
+          <div class="r">
+            <label>${t('Letra')} <select data-k="font">${fonts}</select></label>
+            <label>${t('Color')} <input type="color" data-k="color" value="${esc(s.color || '#ffffff')}"></label>
+            <label>${t('Contorno')} <input type="range" data-k="outline" min="0" max="20" value="${s.outline || 0}"> <input type="color" data-k="outlineColor" value="${esc(s.outlineColor || '#000000')}"></label>
+            <label>${t('Sombra')} <select data-k="shadow">${X ? opt(X.SHADOWS, s.shadow) : ''}</select> <input type="color" data-k="shadowColor" value="${esc(s.shadowColor || '#000000')}"></label>
+            <label>${t('Efecto')} <select data-k="effect">${X ? opt(X.EFFECTS, s.effect) : ''}</select></label>
+            <label class="check"><input type="checkbox" data-k="upper" ${s.upper ? 'checked' : ''}> ${t('MAYÚSCULAS')}</label>
+          </div>
+          <div class="r">
+            <label>${t('Cómo entra')} <select data-k="anim">${X ? opt(X.TEXT_ANIMS, o.anim || 'up') : ''}</select></label>
+            <label>${t('Inicia en:')} <input class="tm" data-k="at" value="${fmt2(o.at)}"></label>
+            <label>${t('Termina en:')} <input class="tm" data-k="end" value="${fmt2(o.at + o.dur)}"></label>
+            <label>${t('Duración:')} <input class="tm" data-k="dur" value="${fmt2(o.dur)}"></label>
+            <span class="btns"><button type="button" class="secondary" data-act="see" title="${t('Verla en el lienzo')}">👁</button><button type="button" class="secondary" data-act="dup" title="${t('Duplicar')}">⧉</button><button type="button" class="secondary" data-act="del" title="${t('Quitar')}">🗑</button></span>
+          </div>
+          <p class="ed-help" style="margin:4px 0 0">${t('✋ En el lienzo lo arrastras para moverlo y jalas la esquina azul para hacerlo más grande o más chico.')}</p>
+          ${out ? `<span class="warn">${t('⚠ Queda después del final del video: no se va a ver. Muévela más atrás.')}</span>` : cut ? `<span class="warn">${t('Se corta al final del video.')}</span>` : ''}</li>`;
       },
       fxRow(o, i, out, cut) {
         return `<li data-ov="${i}" class="an fxi${i === Edit.ovOn ? ' on' : ''}">
@@ -3991,7 +4243,7 @@
     $('#anTabs').addEventListener('click', event => { const b = event.target.closest('[data-tab]'); if (b) { An.tab = b.dataset.tab; An.pick = null; An.renderPicker(); } });
     $('#anGrid').addEventListener('click', event => {
       const del = event.target.closest('[data-del]'); if (del) { An.delMine(del.dataset.del); return; }
-      const it = event.target.closest('.an-item'); if (!it) return;
+      const it = event.target.closest('.an-item, [data-id^="tp:"]'); if (!it) return;
       if ($('#anText')) An.lastText = $('#anText').value;
       An.pick = it.dataset.id; An.renderPicker(); $('#anText')?.focus();
     });
@@ -4024,6 +4276,7 @@
         const o = Edit.ov[d.i], dx = (event.clientX - d.x0) / d.W, dy = (event.clientY - d.y0) / d.H;
         if (d.mode === 'move') { o.x = Math.min(0.98, Math.max(-o.w + 0.02, d.o0.x + dx)); o.y = Math.min(0.98, Math.max(-o.h + 0.02, d.o0.y + dy)); }
         else { o.w = Math.max(0.03, d.o0.w + dx); o.h = o.lock ? o.w * d.o0.h / d.o0.w : Math.max(0.03, d.o0.h + dy); }
+        if (o.kind === 'text') { if (d.mode === 'size') o.size = Math.max(14, Math.min(600, (d.o0.size || 90) * o.w / d.o0.w)); An.paintText(); }
         const el = st.querySelector(`.ovl[data-ov="${d.i}"]`);
         if (el) { Object.assign(el.style, {left: o.x * 100 + '%', top: o.y * 100 + '%', width: o.w * 100 + '%', height: o.h * 100 + '%'}); }
       });
@@ -4056,7 +4309,11 @@
     $('#anRows').addEventListener('change', event => {
       const li = event.target.closest('li[data-ov]'), k = event.target.dataset.k; if (!li || !k) return;
       const o = Edit.ov[+li.dataset.ov], [W, H] = An.size(), v = event.target.value;
-      if (k === 'text') o.text = v.slice(0, 300);
+      const STK = ['font', 'color', 'outline', 'outlineColor', 'shadow', 'shadowColor', 'effect', 'upper'];
+      if (o.kind === 'text' && STK.includes(k)) { o.st = {...window.IOTEXT.tstyle(o.st), [k]: k === 'upper' ? event.target.checked : k === 'outline' ? +v : v}; window.IOTEXT.fonts([o.st.font]).then(() => An.paint()); }
+      else if (o.kind === 'text' && k === 'tpre') { const p = window.IOTEXT.TPRESETS.find(x => x[0] === v); if (p) { o.st = window.IOTEXT.tstyle(p[2]); window.IOTEXT.fonts([o.st.font]).then(() => An.paint()); } }
+      else if (o.kind === 'text' && k === 'anim') o.anim = v;
+      else if (k === 'text') o.text = v.slice(0, o.kind === 'text' ? 120 : 300);
       else if (k === 'fx' && FXMETA[v]) { o.fx = v; o.name = FXMETA[v].name; }
       else if (k === 'sound') o.sound = event.target.checked;
       else if (k === 'power' || k === 'volume') o[k] = Math.max(0, Math.min(100, Math.round(+v)));
@@ -4069,6 +4326,7 @@
     });
     $('#anRows').addEventListener('input', event => {  // el texto se ve en el lienzo mientras escribes
       const k0 = event.target.dataset.k;
+      if (k0 === 'outline' || k0 === 'color' || k0 === 'outlineColor' || k0 === 'shadowColor') { const li = event.target.closest('li[data-ov]'), o = Edit.ov[+li.dataset.ov]; if (o.kind === 'text') { o.st = {...window.IOTEXT.tstyle(o.st), [k0]: k0 === 'outline' ? +event.target.value : event.target.value}; An.paint(); Edit.save(); } return; }
       if (k0 === 'power' || k0 === 'volume') { const li = event.target.closest('li[data-ov]'), o = Edit.ov[+li.dataset.ov]; o[k0] = +event.target.value; event.target.nextElementSibling.textContent = o[k0] + '%'; if (k0 === 'power') An.paintFx(); return; }
       if (event.target.dataset.k !== 'text') return; const li = event.target.closest('li[data-ov]'); const o = Edit.ov[+li.dataset.ov]; o.text = event.target.value.slice(0, 300); Edit.ovOn = +li.dataset.ov; An.paint(); Edit.save();
     });

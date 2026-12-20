@@ -776,5 +776,9 @@
 
   window.IO = IO;
   window.IOANIM = {draw, STYLES};
+  // 6.7.0: el mismo motor de texto para «🔤 Texto» en ✂ Editar (paso 3)
+  window.IOTEXT = {styled, drawText, tstyle, TPRESETS, IOFONTS, FONTS, EFFECTS, SHADOWS, TEXT_ANIMS,
+    fonts: list => Promise.all(list.filter(f => IOFONT_SET.has(f)).map(f => document.fonts.load(textFont(64, f)).catch(() => {}))).then(() => LAYER.clear())};
+  if (typeof An !== 'undefined') { IOTEXT.fonts(Edit.ov.filter(o => o.kind === 'text').map(o => tstyle(o.st).font)).then(() => { An.render(); An.paint(); }); }
   if (!$('#tabIO').hidden) IO.init();  // EC-Tube abrió directo en esta pestaña
 })();

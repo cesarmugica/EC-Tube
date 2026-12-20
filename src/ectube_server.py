@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.6.0"
+APP_VERSION = "6.7.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -1183,9 +1183,10 @@ def _io_unique(folder: Path, stem: str, ext: str) -> Path:
     raise RuntimeError("Hay demasiados IO-Shorts con ese nombre.")
 
 
-from ectube_ioshort import IOShorts  # noqa: E402  (6.4.0 🎞 Crear IO-Short)
+from ectube_ioshort import IOShorts, TextOverlays  # noqa: E402  (6.4.0 🎞 Crear IO-Short · 6.7.0 🔤 texto encima)
 IOSHORT = IOShorts(EDIT_TMP, FFMPEG, _no_window_flags(), lambda i: effect_path(i), _io_out_folder, _io_unique,
                    lambda tok: MEDIA.path(tok), probe)
+TEXTOV = TextOverlays(EDIT_TMP, FFMPEG, _no_window_flags())
 
 
 def voice_save(take: str, fx: object, name: str) -> dict:
@@ -1818,7 +1819,7 @@ class EditJob:
                 args.extend(["-i", str(path)])
                 n += 1
                 x, y = round(ov["x"] * width), round(ov["y"] * height)
-                fit = f"scale={width}:{height}," if ov["render"]["kind"] == "fx" else ""
+                fit = f"scale={width}:{height}," if ov["render"]["kind"] in ("fx", "textfile") else ""
                 chains.append(f"[{n - 1}:v]{fit}setpts=PTS-STARTPTS+{ov['at']:.3f}/TB[ov{k}]")
                 chains.append(f"[{cur}][ov{k}]overlay=x={x}:y={y}:eof_action=pass:format=auto[vo{k}]")
                 cur = f"vo{k}"
@@ -1889,6 +1890,10 @@ class EditJob:
         for k, ov in enumerate(self.overlays):
             if self.cancelled:
                 raise InterruptedError
+            if ov["render"]["kind"] == "textfile":  # 🔤 el texto ya está hecho
+                self.overlay_files.append(Path(ov["render"]["path"]))
+                self.percent = 10.0 * (k + 1) / len(self.overlays)
+                continue
             if ov["render"]["kind"] == "fx":  # 👻 efecto de ambiente: a media resolución (FFmpeg lo agranda) y su sonido
                 import ectube_fx
                 if vp9 is None:
@@ -3175,6 +3180,20 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
             return
+        if urlsplit(self.path).path == "/api/textov/frame":  # 🔤 un cuadro de un texto encima (PNG transparente)
+            if not (self._local_request() and self._same_origin_upload("textov")):
+                self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
+                return
+            q = parse_qs(urlsplit(self.path).query)
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                if not 0 < length <= 8 * 1024 * 1024:
+                    raise ValueError("Un cuadro llegó mal.")
+                TEXTOV.frame(q.get("id", [""])[0], int(q.get("n", ["-1"])[0]), self.rfile.read(length))
+                self.send_json({"ok": True})
+            except ValueError as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+            return
         if urlsplit(self.path).path == "/api/ioshort/frame":  # 🎞 un cuadro del IO-Short (JPG)
             if not (self._local_request() and self._same_origin_upload("ioshort")):
                 self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
@@ -3586,6 +3605,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True, "media": media_info(out)})
             except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
                 self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/textov/has":
+            self.send_json({"ok": True, "has": bool(TEXTOV.path(str(data.get("key") or "")))})
+        elif path == "/api/textov/begin":
+            try:
+                self.send_json({"ok": True, **TEXTOV.begin(data)})
+            except (ValueError, OSError) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/textov/end":
+            try:
+                self.send_json({"ok": True, "key": TEXTOV.end(str(data.get("id") or ""))})
+            except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
         elif path == "/api/ioshort/cancel":
             IOSHORT.cancel(str(data.get("id") or ""))
             self.send_json({"ok": True})
@@ -3720,6 +3751,12 @@ class Handler(BaseHTTPRequestHandler):
             if at < 0 or dur < 0.2 or dur > 600 or w <= 0.01 or h <= 0.01 or w > 4 or h > 4:
                 return "Cada animación debe durar al menos 0.2 segundos y tener un tamaño válido."
             text = str(item.get("text") or "")[:300]
+            if item.get("kind") == "textfile":  # 6.7.0 🔤 texto encima: ya viene dibujado (todo el cuadro, con transparencia)
+                p = TEXTOV.path(str(item.get("key") or ""))
+                if not p:
+                    return "Uno de los textos no está listo. Vuelve a intentarlo."
+                out.append({"render": {"kind": "textfile", "path": str(p), "dur": dur}, "at": at, "x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0})
+                continue
             if item.get("kind") == "fx":  # 6.3.0 👻 efecto de ambiente: todo el cuadro, en su tramo
                 from ectube_fx import FX
                 fid = str(item.get("fx") or "")

@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 6.7.0 — Editar más fácil: pasos numerados, un solo visor y texto encima
+- **Pasos numerados** arriba de la edición: ① Elige y corta · ② Ajuste fino y sonidos · ③ Animaciones, efectos y texto (solo en video) · ④ Edición final. Te llevan a cada parte, marcan con ✓ lo que ya hiciste y siempre se ven mientras bajas.
+- **Un solo visor de video** (también se queda arriba) en lugar de un video en cada parte. Con el interruptor:
+  - **Sin editar:** el original o el fragmento que estás ajustando (al darle ▶ a un fragmento, se ve ahí).
+  - **Editado:** cómo va a quedar, con sonidos, animaciones, efectos y textos; si cambiaste algo, se vuelve a armar sola.
+  - En el paso ③ el visor se hace chiquito, porque ahí ya lo ves en el lienzo. Con ▾ lo haces chico o grande cuando quieras.
+- **🔤 Texto encima del video** (paso ③ → ➕ Agregar animación → 🔤 Texto): los mismos estilos de letra del IO-Short (🩸 Sangre, 🫠 Derretido, 🔮 Futurista, 💡 Neón, 💥 Cómic…), con su letra, color, contorno, sombra, efecto, MAYÚSCULAS y cómo entra. En el lienzo lo arrastras y lo agrandas; en la línea de tiempo eliges cuándo sale (o escribes Inicia en / Termina en).
+- **Arreglo:** con «🔇 Sin audio» (o «🎵 Otra pista de audio») los fragmentos ya no suenan con el audio del video al ajustarlos.
+
 ## 6.6.0 — Texto a tu gusto en el IO-Short
 - **✋ Mueve el texto y el logo:** arrástralos en la vista previa y ponlos donde quieras. Se pegan al centro con una guía, y «↺ Acomodar como al principio» los regresa a su lugar.
 - **Cada texto con su propio estilo:** el texto grande y el chico se arreglan por separado.
