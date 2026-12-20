@@ -1418,6 +1418,14 @@
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
       // 6.7.0 pasos y visor
+      "▶ Ver todo el video": "▶ Watch whole video",
+      "▶ Ver fragmento": "▶ Watch clip",
+      "🎬 Ver edición final": "🎬 Watch final edit",
+      "🎧 Oír el fragmento con sus sonidos": "🎧 Hear the clip with its sounds",
+      "Presiona «▶ Ver todo el video» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.": "Press “▶ Watch whole video” (below) to see its waveform here. Drag the white edges to trim the start or end of everything.",
+      "Todo el video, desde el inicio, sin parar en lo marcado": "The whole video, from the start, without stopping at the marked part",
+      "Todo el video de donde sale este fragmento, desde el inicio, sin parar en lo marcado": "The whole video this clip comes from, from the start, without stopping at the marked part",
+      "Une todos los fragmentos con sus capas, sonidos y animaciones, y la muestra completa en el visor («Editado»)": "Joins all the clips with their layers, sounds and animations, and shows it whole in the viewer (“Edited”)",
       "· En este paso lo ves en el lienzo de abajo": "· In this step you see it on the canvas below",
       "🔤 Texto": "🔤 Text",
       "Texto": "Text",
@@ -2338,6 +2346,9 @@
     };
     const t = text => (LANG === 'en' && text && EN[text]) || text;
     const tf = (text, ...values) => t(text).replace(/\{(\d)\}/g, (_, i) => values[+i]);
+    // 6.7.1: en video los botones dicen «Ver», en audio «Escuchar»
+    const VW = {"▶ Escuchar todo": "▶ Ver todo el video", "▶ Escuchar fragmento": "▶ Ver fragmento", "🎧 Escuchar edición final": "🎬 Ver edición final", "🎧 Escuchar edición (fragmento + sonidos)": "🎧 Oír el fragmento con sus sonidos", "🔄 Armar y escuchar la unión de los fragmentos": "🔄 Armar y ver la unión de los fragmentos", "Presiona «▶ Escuchar todo» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.": "Presiona «▶ Ver todo el video» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.", "Escuchar": "Ver", "Toda la pista, desde el inicio, sin parar en lo marcado": "Todo el video, desde el inicio, sin parar en lo marcado", "Toda la pista de donde sale este fragmento, desde el inicio, sin parar en lo marcado": "Todo el video de donde sale este fragmento, desde el inicio, sin parar en lo marcado", "Une todos los fragmentos con sus capas y sonidos, y la reproduce completa": "Une todos los fragmentos con sus capas, sonidos y animaciones, y la muestra completa en el visor («Editado»)"};
+    const vw = text => t(typeof Edit !== 'undefined' && Edit.kind === 'video' && VW[text] ? VW[text] : text);
     // Parar EXACTO en el final del tramo: «timeupdate» llega cada ~¼ de segundo y se pasaba de largo;
     // mientras suena se revisa en cada cuadro (~60 veces por segundo) y se deja el reproductor justo en el final.
     function exactStop(el, getEnd, clear) {
@@ -2883,6 +2894,10 @@
         $('#edHelpAudio').hidden = kind !== 'audio'; $('#edHelpVideo').hidden = $('#edVideoOpts').hidden = kind !== 'video';
         $('#anBox').hidden = kind !== 'video';
         $('#edPanel').classList.toggle('vid', kind === 'video');
+        [['#edPlayAll', '▶ Escuchar todo', 'Toda la pista, desde el inicio, sin parar en lo marcado'], ['#edPlaySel', '▶ Escuchar fragmento'], ['#edPreview', '▶ Escuchar todo'],
+         ['#edCutPlay', '▶ Escuchar fragmento'], ['#edOutPlay', '🎧 Escuchar edición final'], ['#edBuild', '🔄 Armar y escuchar la unión de los fragmentos', 'Une todos los fragmentos con sus capas y sonidos, y la reproduce completa']]
+          .forEach(([q, txt, tip]) => { const b = $(q); if (!b) return; b.textContent = vw(txt); if (tip) b.title = vw(tip); });
+        if (!this.fpeaks) $('#edFInfo').textContent = vw('Presiona «▶ Escuchar todo» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.');
         this.syncTracks(); if (typeof Visor !== 'undefined') { Visor.sync(); Steps.render(); }
       },
       setVAudio(v) { this.vaudio = v; $('#edVAudio').value = v; this.syncTracks(); },
@@ -3150,6 +3165,9 @@
         ['start', 'end'].forEach(k => { const inp = el.querySelector(`.ed-times [data-k=${k}]`); if (document.activeElement !== inp) inp.value = fmt2(F[k]); });
         el.querySelector('.len').textContent = tf('Tramo: {0}', fmt2(F.end - F.start));
         el.querySelector('.eb-fx').hidden = tr !== 'main';
+        { const vid = this.kind === 'video' && tr === 'main', w = x => t(vid && VW[x] ? VW[x] : x);
+          const pa = el.querySelector('[data-a=playall]'); pa.textContent = w('▶ Escuchar todo'); pa.title = w('Toda la pista de donde sale este fragmento, desde el inicio, sin parar en lo marcado');
+          el.querySelector('[data-a=playsel]').textContent = w('▶ Escuchar fragmento'); el.querySelector('[data-a=mix]').textContent = w('🎧 Escuchar edición (fragmento + sonidos)'); }
         b.media.muted = this.kind === 'video' && tr === 'main' && this.vaudio !== 'own';  // «🔇 Sin audio» u «otra pista»: el fragmento no suena con el audio del video
         el.classList.toggle('on', this.focus === b.uid);
         const sk = el.querySelector('[data-a=seek]'); sk.min = F.start; sk.max = F.end;
@@ -3322,7 +3340,7 @@
             <span class="tname" title="${esc(x.name)}">${esc(x.name)}</span>
             <span class="ft"><input data-f="start" value="${fmt2(f.start)}" aria-label="${t('Inicio')}"> → <input data-f="end" value="${fmt2(f.end)}" aria-label="${t('Final')}"></span>
             <span class="dur">${fmt2(f.end - f.start)}</span>
-            <span class="tbtn"><button type="button" data-act="play" title="${t('Escuchar')}">▶</button><button type="button" data-act="edit" title="${t('Ir a su bloque para ajustarlo')}">✎</button><button type="button" data-act="up" title="${t('Subir')}">↑</button><button type="button" data-act="down" title="${t('Bajar')}">↓</button><button type="button" data-act="del" title="${t('Quitar')}">🗑</button></span></li>`;
+            <span class="tbtn"><button type="button" data-act="play" title="${tr === 'main' ? vw('Escuchar') : t('Escuchar')}">▶</button><button type="button" data-act="edit" title="${t('Ir a su bloque para ajustarlo')}">✎</button><button type="button" data-act="up" title="${t('Subir')}">↑</button><button type="button" data-act="down" title="${t('Bajar')}">↓</button><button type="button" data-act="del" title="${t('Quitar')}">🗑</button></span></li>`;
         }).join('') : `<li style="cursor:default"><span></span><span></span><span class="tname" style="color:var(--muted)">${t(tr === 'audio' ? 'Todavía no hay audio. Elige «🎵 Pista de audio», marca un tramo de una canción y agrégalo.' : 'Todavía no hay fragmentos. Marca un tramo en la onda y presiona «➕ Agregar fragmento».')}</span></li>`;
       },
       render() {

@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.7.1 — Botones que hablan de video cuando editas video
+- En ✂ Editar, si la edición es de video los botones dicen **«▶ Ver todo el video»**, **«▶ Ver fragmento»**, **«🎬 Ver edición final»** y **«🔄 Armar y ver la unión de los fragmentos»**. En audio siguen diciendo «Escuchar».
+- En el ajuste fino de un fragmento de video, «🎧 Oír el fragmento con sus sonidos» deja claro que ese botón es para oír cómo quedan los sonidos.
+
 ## 6.7.0 — Editar más fácil: pasos numerados, un solo visor y texto encima
 - **Pasos numerados** arriba de la edición: ① Elige y corta · ② Ajuste fino y sonidos · ③ Animaciones, efectos y texto (solo en video) · ④ Edición final. Te llevan a cada parte, marcan con ✓ lo que ya hiciste y siempre se ven mientras bajas.
 - **Un solo visor de video** (también se queda arriba) en lugar de un video en cada parte. Con el interruptor:
