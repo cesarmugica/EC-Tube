@@ -1,5 +1,8 @@
 # Historial de versiones
 
+## 6.5.1 — Menú centrado
+- Los dos renglones del menú de arriba ahora van centrados (antes quedaban cargados a la izquierda).
+
 ## 6.5.0 — 🎬 Tu video de fondo en el IO-Short
 - En 🎞 Crear IO-Short → «4. Fondo» ahora puedes elegir **🎬 Tu video**: tu logo, tu texto con su animación y los detalles del estilo van encima de tu propio video (por ejemplo, unos ojos tenebrosos con el estilo 👻 Terror).
   - Eliges desde qué segundo del video empieza, si llena toda la pantalla o se ve completo, y cuánto se oscurece para que el texto se lea bien.
