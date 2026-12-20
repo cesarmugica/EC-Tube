@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 6.6.0 — Texto a tu gusto en el IO-Short
+- **✋ Mueve el texto y el logo:** arrástralos en la vista previa y ponlos donde quieras. Se pegan al centro con una guía, y «↺ Acomodar como al principio» los regresa a su lugar.
+- **Cada texto con su propio estilo:** el texto grande y el chico se arreglan por separado.
+- **23 estilos de letra listos:** 🩸 Sangre, 🫠 Derretido, 🟢 Baba, 🧟 Terror, 🔮 Futurista, 💡 Neón, 👾 Glitch, 🔥 Fuego, ❄ Hielo, 🥇 Oro, 🧱 3D, 💥 Cómic, 🎬 Película, 💅 Chisme, 📰 Revista, 👑 Elegante, 🌅 Retro 80, 🕹 Pixel, 🤘 Metal, 🎖 Militar, ⌨ Máquina y 🖍 Marcador.
+- **26 fuentes nuevas incluidas** (libres), además de las de Windows: Nosifer, Creepster, Eater, Orbitron, Monoton, Bebas Neue, Pacifico, Cinzel, Press Start y más.
+- **Todo se ajusta:** tamaño, MAYÚSCULAS, inclinada, espacio entre letras, relleno de un color o degradado, contorno (grosor y color) y sombra (suave, dura, brillo alrededor o larga, con su color).
+- **Efectos que se mueven:** gotas de sangre que escurren, letras que se van derritiendo, neón que titila, cromado futurista con brillo, fuego por dentro, hielo, oro, 3D, brillo que pasa y colores separados.
+
 ## 6.5.1 — Menú centrado
 - Los dos renglones del menú de arriba ahora van centrados (antes quedaban cargados a la izquierda).
 

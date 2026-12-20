@@ -103,6 +103,37 @@
     .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; border-bottom: 1px solid var(--border); }
     .tabs .tbreak { flex-basis: 100%; height: 0; }  /* 6.4.0: dos renglones */
     /* 6.4.0 🎞 Crear IO-Short */
+    @font-face { font-family: "Nosifer"; src: url(/fonts/io/Nosifer.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Creepster"; src: url(/fonts/io/Creepster.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Eater"; src: url(/fonts/io/Eater.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Butcherman"; src: url(/fonts/io/Butcherman.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Frijole"; src: url(/fonts/io/Frijole.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "RubikWetPaint"; src: url(/fonts/io/RubikWetPaint.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "MetalMania"; src: url(/fonts/io/MetalMania.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Orbitron"; src: url(/fonts/io/Orbitron.ttf) format("truetype"); font-display: block; font-weight: 400 900; }
+    @font-face { font-family: "Audiowide"; src: url(/fonts/io/Audiowide.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Michroma"; src: url(/fonts/io/Michroma.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Monoton"; src: url(/fonts/io/Monoton.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "RubikGlitch"; src: url(/fonts/io/RubikGlitch.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "PressStart2P"; src: url(/fonts/io/PressStart2P.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "BebasNeue"; src: url(/fonts/io/BebasNeue.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Anton"; src: url(/fonts/io/Anton.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Bungee"; src: url(/fonts/io/Bungee.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "BlackOpsOne"; src: url(/fonts/io/BlackOpsOne.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Bangers"; src: url(/fonts/io/Bangers.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Righteous"; src: url(/fonts/io/Righteous.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "PlayfairDisplay"; src: url(/fonts/io/PlayfairDisplay.ttf) format("truetype"); font-display: block; font-weight: 400 900; }
+    @font-face { font-family: "Cinzel"; src: url(/fonts/io/Cinzel.ttf) format("truetype"); font-display: block; font-weight: 400 900; }
+    @font-face { font-family: "AbrilFatface"; src: url(/fonts/io/AbrilFatface.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Pacifico"; src: url(/fonts/io/Pacifico.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "Lobster"; src: url(/fonts/io/Lobster.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "PermanentMarker"; src: url(/fonts/io/PermanentMarker.ttf) format("truetype"); font-display: block; }
+    @font-face { font-family: "SpecialElite"; src: url(/fonts/io/SpecialElite.ttf) format("truetype"); font-display: block; }
+    .io-tbox { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; background: var(--bg); }
+    .io-tpre { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; margin: 10px 0 4px; }
+    .io-tpre button { height: 44px; padding: 0 6px; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .io-tpre button.on { border-color: var(--accent); background: var(--surface-3); }
+    .io-scr canvas.drag { cursor: grabbing; } .io-scr canvas.over { cursor: grab; }
     .io-wrap { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
     .io-pv { position: sticky; top: 10px; display: grid; gap: 8px; }
     .io-scr { width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000; }
@@ -743,9 +774,26 @@
           <h3>3. Texto</h3>
           <input type="text" id="ioTitle" class="io-in" maxlength="60" placeholder="El nombre de tu canal o del video" spellcheck="true">
           <input type="text" id="ioSub" class="io-in" maxlength="80" placeholder="Texto chico debajo (opcional)" spellcheck="true">
-          <div class="row"><label class="field">Cómo entra <select id="ioTextAnim"></select></label>
-            <label class="field">Letra <select id="ioFont"></select></label>
-            <label class="field">Color <input type="color" id="ioColor"></label></div>
+          <div class="row"><label class="field">Cómo entra <select id="ioTextAnim"></select></label></div>
+          <p class="ed-help">✋ Arrastra el texto o el logo en la vista previa para ponerlos donde quieras (se pegan al centro). <button type="button" class="link" id="ioPosReset">↺ Acomodar como al principio</button></p>
+          <div class="io-tbox">
+            <div class="row" style="margin-top:0"><span class="field">Estás arreglando</span>
+              <div class="seg" role="radiogroup" aria-label="Qué texto">
+                <label><input type="radio" name="ioEditT" value="ts" checked><span>🔠 Texto grande</span></label>
+                <label><input type="radio" name="ioEditT" value="ss"><span>🔡 Texto chico</span></label>
+              </div></div>
+            <div class="io-tpre" id="ioTPresets"></div>
+            <div class="row"><label class="field">Letra <select id="ioFont"></select></label>
+              <label class="field">Tamaño <input type="range" id="ioTSize" min="40" max="220" step="5"> <span id="ioTSizePct" class="io-pct"></span></label></div>
+            <div class="row"><label class="check"><input type="checkbox" id="ioTUpper"> MAYÚSCULAS</label><label class="check"><input type="checkbox" id="ioTItalic"> <i>Inclinada</i></label>
+              <label class="field">Espacio entre letras <input type="range" id="ioTSpace" min="0" max="40"></label></div>
+            <div class="row"><label class="field">Relleno <select id="ioTFill"><option value="solid">Un color</option><option value="gradient">Degradado</option></select></label>
+              <input type="color" id="ioColor" aria-label="Color de adentro"><input type="color" id="ioColor2" aria-label="Segundo color"></div>
+            <div class="row"><label class="field">Contorno <input type="range" id="ioTOutline" min="0" max="20"> <span id="ioTOutlinePx" class="io-pct"></span></label>
+              <input type="color" id="ioTOutlineColor" aria-label="Color del contorno"></div>
+            <div class="row"><label class="field">Sombra <select id="ioTShadow"></select></label><input type="color" id="ioTShadowColor" aria-label="Color de la sombra"></div>
+            <div class="row"><label class="field">Efecto <select id="ioTEffect"></select></label></div>
+          </div>
           <h3>4. Fondo</h3>
           <div class="row"><label class="field">Fondo <select id="ioBg"><option value="style">El del estilo</option><option value="solid">Un color</option><option value="gradient">Degradado de dos colores</option><option value="video">🎬 Tu video</option></select></label>
             <input type="color" id="ioBg1" aria-label="Color 1"><input type="color" id="ioBg2" aria-label="Color 2"></div>
@@ -1326,6 +1374,56 @@
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
       // 6.4.0 🎞 Crear IO-Short
+      "✋ Arrastra el texto o el logo en la vista previa para ponerlos donde quieras (se pegan al centro).": "✋ Drag the text or the logo in the preview to put them wherever you want (they snap to the center).",
+      "↺ Acomodar como al principio": "↺ Arrange as at the start",
+      "Estás arreglando": "You are styling",
+      "🔠 Texto grande": "🔠 Big text",
+      "🔡 Texto chico": "🔡 Small text",
+      "Inclinada": "Italic",
+      "Espacio entre letras": "Letter spacing",
+      "Relleno": "Fill",
+      "Degradado": "Gradient",
+      "Contorno": "Outline",
+      "Efecto": "Effect",
+      "Las de EC-Tube": "EC-Tube's",
+      "Las de Windows": "Windows'",
+      "Ninguno": "None",
+      "🩸 Sangrante (escurre)": "🩸 Bleeding (drips)",
+      "🫠 Derritiéndose": "🫠 Melting",
+      "💡 Neón": "💡 Neon",
+      "🔮 Cromado futurista": "🔮 Futuristic chrome",
+      "🔥 Fuego": "🔥 Fire",
+      "❄ Hielo": "❄ Ice",
+      "🥇 Oro": "🥇 Gold",
+      "🧱 3D": "🧱 3D",
+      "✨ Brillo que pasa": "✨ Passing shine",
+      "👾 Colores separados": "👾 Split colors",
+      "Sin sombra": "No shadow",
+      "Suave": "Soft",
+      "Brillo alrededor": "Glow",
+      "Larga": "Long",
+      "✏ Limpio": "✏ Clean",
+      "🩸 Sangre": "🩸 Blood",
+      "🫠 Derretido": "🫠 Melted",
+      "🟢 Baba": "🟢 Slime",
+      "🧟 Terror": "🧟 Horror",
+      "🔮 Futurista": "🔮 Futuristic",
+      "👾 Glitch": "👾 Glitch",
+      "💥 Cómic": "💥 Comic",
+      "🎬 Película": "🎬 Movie",
+      "💅 Chisme": "💅 Gossip",
+      "📰 Revista": "📰 Magazine",
+      "👑 Elegante": "👑 Elegant",
+      "🌅 Retro 80": "🌅 Retro 80s",
+      "🕹 Pixel": "🕹 Pixel",
+      "🤘 Metal": "🤘 Metal",
+      "🎖 Militar": "🎖 Military",
+      "⌨ Máquina": "⌨ Typewriter",
+      "🖍 Marcador": "🖍 Marker",
+      "Color de adentro": "Inside color",
+      "Segundo color": "Second color",
+      "Color del contorno": "Outline color",
+      "Color de la sombra": "Shadow color",
       "🎬 Tu video": "🎬 Your video",
       "Sin video": "No video",
       "🎬 Elegir video…": "🎬 Pick video…",

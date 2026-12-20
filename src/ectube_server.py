@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.5.1"
+APP_VERSION = "6.6.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -3158,7 +3158,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(fx)
             else:
                 self.send_error(404)
-        elif path.startswith("/img/") or path in ("/app.js", "/style.css", "/favicon.ico", "/fx.js", "/ioshort.js"):
+        elif path.startswith(("/img/", "/fonts/")) or path in ("/app.js", "/style.css", "/favicon.ico", "/fx.js", "/ioshort.js"):
             target = (WEB_ROOT / path.lstrip("/")).resolve()
             if WEB_ROOT.resolve() in target.parents and target.is_file():
                 self.send_file(target)
