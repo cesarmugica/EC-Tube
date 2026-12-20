@@ -18,9 +18,10 @@ FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)}
 
 
 class IOShorts:
-    def __init__(self, tmp: Path, ffmpeg: str, flags: int, effect_path, out_folder, unique_name):
+    def __init__(self, tmp: Path, ffmpeg: str, flags: int, effect_path, out_folder, unique_name, media_path=None, probe=None):
         self.tmp, self.ffmpeg, self.flags = tmp, ffmpeg, flags
         self.effect_path, self.out_folder, self.unique_name = effect_path, out_folder, unique_name
+        self.media_path, self.probe = media_path, probe
         self.lock = threading.Lock()
         self.jobs: dict[str, dict] = {}
 
@@ -46,6 +47,16 @@ class IOShorts:
             at = snd.get("at", 0)
             sound = {"path": path, "volume": max(0.0, min(3.0, float(vol) if isinstance(vol, (int, float)) else 1.0)),
                      "at": max(0.0, min(float(dur), float(at) if isinstance(at, (int, float)) else 0.0))}
+        video = None  # 🎬 tu video de fondo: aquí solo importa su audio (la imagen ya viene en los cuadros)
+        vid = data.get("video") if isinstance(data.get("video"), dict) else None
+        if vid and vid.get("audio") and self.media_path:
+            path = self.media_path(str(vid.get("token") or ""))
+            if not path or not Path(path).exists():
+                raise ValueError("No encontré tu video de fondo. Elígelo otra vez.")
+            if not self.probe or self.probe(Path(path)).get("audio"):
+                st, vol = vid.get("start", 0), vid.get("volume", 1)
+                video = {"path": Path(path), "start": max(0.0, float(st) if isinstance(st, (int, float)) else 0.0),
+                         "volume": max(0.0, min(3.0, float(vol) if isinstance(vol, (int, float)) else 1.0))}
         title = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", str(data.get("title") or "")).strip()[:60]
         with self.lock:
             self._clean()
@@ -53,7 +64,7 @@ class IOShorts:
             folder = self.tmp / "ioshort" / jid
             folder.mkdir(parents=True, exist_ok=True)
             self.jobs[jid] = {"dir": folder, "w": w, "h": h, "fps": fps, "dur": float(dur), "n": round(float(dur) * fps),
-                              "sound": sound, "title": title, "mode": "outro" if data.get("mode") == "outro" else "intro",
+                              "sound": sound, "video": video, "title": title, "mode": "outro" if data.get("mode") == "outro" else "intro",
                               "got": set(), "t": time.time()}
         return {"id": jid, "width": w, "height": h, "fps": fps, "frames": round(float(dur) * fps)}
 
@@ -86,13 +97,21 @@ class IOShorts:
         tmp = out.with_name(out.stem + ".creando.mp4")
         dur = j["dur"]
         args = [self.ffmpeg, "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-framerate", str(j["fps"]), "-i", str(j["dir"] / "f%05d.jpg")]
-        snd = j["sound"]
+        snd, vid, parts, n = j["sound"], j["video"], [], 1
+        fade = max(0.0, dur - 0.4)
         if snd:
             args += ["-i", str(snd["path"])]
             ms = round(snd["at"] * 1000)
-            fade = max(0.0, dur - 0.4)
-            af = (f"[1:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={ms}|{ms},volume={snd['volume']:.2f},"
-                  f"apad,atrim=0:{dur:.3f},afade=t=out:st={fade:.3f}:d=0.4[a]")
+            parts.append(f"[{n}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={ms}|{ms},volume={snd['volume']:.2f},apad,atrim=0:{dur:.3f}[s{n}]")
+            n += 1
+        if vid:  # el audio de tu video, desde donde empieza el tramo
+            args += ["-ss", f"{vid['start']:.3f}", "-t", f"{dur:.3f}", "-i", str(vid["path"])]
+            parts.append(f"[{n}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={vid['volume']:.2f},apad,atrim=0:{dur:.3f}[s{n}]")
+            n += 1
+        if parts:
+            labels = "".join(f"[s{k}]" for k in range(1, n))
+            mix = f"{labels}amix=inputs={n - 1}:normalize=0:duration=longest," if n > 2 else f"{labels}"
+            af = ";".join(parts) + f";{mix}afade=t=out:st={fade:.3f}:d=0.4[a]" if n > 2 else ";".join(parts) + f";{labels}afade=t=out:st={fade:.3f}:d=0.4[a]"
         else:  # sin sonido: una pista en silencio (así se une sin problemas con tus otros videos)
             args += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
             af = "[1:a]anull[a]"

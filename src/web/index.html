@@ -747,8 +747,17 @@
             <label class="field">Letra <select id="ioFont"></select></label>
             <label class="field">Color <input type="color" id="ioColor"></label></div>
           <h3>4. Fondo</h3>
-          <div class="row"><label class="field">Fondo <select id="ioBg"><option value="style">El del estilo</option><option value="solid">Un color</option><option value="gradient">Degradado de dos colores</option></select></label>
+          <div class="row"><label class="field">Fondo <select id="ioBg"><option value="style">El del estilo</option><option value="solid">Un color</option><option value="gradient">Degradado de dos colores</option><option value="video">🎬 Tu video</option></select></label>
             <input type="color" id="ioBg1" aria-label="Color 1"><input type="color" id="ioBg2" aria-label="Color 2"></div>
+          <div id="ioVidOpts" hidden>
+            <div class="row"><span id="ioVidName" class="io-snd">Sin video</span><button type="button" class="secondary" id="ioVidPick">🎬 Elegir video…</button></div>
+            <div class="row"><label class="field">Desde el segundo <input class="tm" id="ioVidStart" value="0:00.00"></label>
+              <label class="field">Acomodo <select id="ioVidFit"><option value="cover">Llenar todo (recorta orillas)</option><option value="contain">Completo (con barras)</option></select></label></div>
+            <div class="row"><label class="field">Oscurecer <input type="range" id="ioVidDim" min="0" max="80" step="5"> <span id="ioVidDimPct" class="io-pct"></span></label></div>
+            <div class="row"><label class="check"><input type="checkbox" id="ioVidAudio"> 🔊 Usar el audio del video</label>
+              <label class="field">🔉 <input type="range" id="ioVidVol" min="0" max="200" step="5"> <span id="ioVidVolPct" class="io-pct"></span></label></div>
+            <video id="ioVideo" preload="auto" playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+          </div>
           <div class="row"><label class="check"><input type="checkbox" id="ioDetails"> Detalles del estilo (brillos, niebla, flashes, grano…)</label></div>
           <h3>5. Sonido</h3>
           <div class="row"><span id="ioSoundName" class="io-snd">Sin sonido</span>
@@ -756,7 +765,7 @@
           <div class="row" id="ioSoundOpts" hidden><label class="field">Empieza en <input class="tm" id="ioSoundAt" value="0:00.00"></label>
             <label class="field">🔉 <input type="range" id="ioSoundVol" min="0" max="200" step="5"> <span id="ioSoundVolPct" class="io-pct"></span></label></div>
           <h3>6. Duración y tamaño</h3>
-          <div class="row"><label class="field">Dura <input type="number" id="ioDur" class="io-in" min="2" max="15" step="0.5" style="width:80px;margin:0"> s</label>
+          <div class="row"><label class="field">Dura <input type="number" id="ioDur" class="io-in" min="2" max="30" step="0.5" style="width:80px;margin:0"> s</label>
             <label class="field">Formato <select id="ioFormat"><option value="16:9">16:9 · YouTube (1920×1080)</option><option value="9:16">9:16 · Shorts (1080×1920)</option><option value="1:1">1:1 · Cuadrado (1080×1080)</option></select></label></div>
           <div class="row"><label class="check"><input type="checkbox" id="ioOut"> Que todo se vaya al final (se desvanece a negro)</label></div>
         </div>
@@ -1317,6 +1326,19 @@
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
       // 6.4.0 🎞 Crear IO-Short
+      "🎬 Tu video": "🎬 Your video",
+      "Sin video": "No video",
+      "🎬 Elegir video…": "🎬 Pick video…",
+      "Desde el segundo": "From second",
+      "Acomodo": "Fit",
+      "Llenar todo (recorta orillas)": "Fill everything (crops edges)",
+      "Completo (con barras)": "Whole (with bars)",
+      "Oscurecer": "Darken",
+      "🔊 Usar el audio del video": "🔊 Use the video's audio",
+      "Tu video dura {0}: el intro usa hasta 30 segundos. Elige desde qué segundo empieza.": "Your video lasts {0}: the intro uses up to 30 seconds. Choose from which second it starts.",
+      "No pude abrir ese video.": "I could not open that video.",
+      "Ese archivo no es un video. Elige un video para el fondo.": "That file is not a video. Pick a video for the background.",
+      "No encontré tu video de fondo. Elígelo otra vez.": "I could not find your background video. Pick it again.",
       "✂ Editar": "✂ Edit",
       "🎞 Crear IO-Short": "🎞 Create IO-Short",
       "Un intro u outro corto para tus videos de YouTube: tu logo con animación, un texto y un sonido. Elige un estilo, ajústalo a tu gusto y presiona «🎬 Crear video»: queda en tu carpeta de videos editados, listo para ponerlo al inicio o al final de tu edición.": "A short intro or outro for your YouTube videos: your animated logo, a text and a sound. Pick a style, adjust it and press “🎬 Create video”: it goes to your edited videos folder, ready to put at the start or end of your edit.",

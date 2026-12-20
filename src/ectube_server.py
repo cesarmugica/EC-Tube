@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.4.0"
+APP_VERSION = "6.5.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -1184,7 +1184,8 @@ def _io_unique(folder: Path, stem: str, ext: str) -> Path:
 
 
 from ectube_ioshort import IOShorts  # noqa: E402  (6.4.0 🎞 Crear IO-Short)
-IOSHORT = IOShorts(EDIT_TMP, FFMPEG, _no_window_flags(), lambda i: effect_path(i), _io_out_folder, _io_unique)
+IOSHORT = IOShorts(EDIT_TMP, FFMPEG, _no_window_flags(), lambda i: effect_path(i), _io_out_folder, _io_unique,
+                   lambda tok: MEDIA.path(tok), probe)
 
 
 def voice_save(take: str, fx: object, name: str) -> dict:

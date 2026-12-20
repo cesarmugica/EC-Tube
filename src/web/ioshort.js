@@ -153,7 +153,17 @@
   }
 
   // ---------- el fondo y los detalles de cada estilo ----------
-  function drawBg(ctx, W, H, t, c, st, U) {
+  function drawBg(ctx, W, H, t, c, st, U, A) {
+    const v = A && A.video;
+    if (c.bg === 'video' && v && v.readyState >= 2 && v.videoWidth) {  // 🎬 tu video de fondo
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      const r = v.videoWidth / v.videoHeight, R = W / H, cover = (c.video && c.video.fit) !== 'contain';
+      let w = W, h = H; if (cover ? r > R : r < R) { h = H; w = H * r; } else { w = W; h = W / r; }
+      ctx.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+      const dim = (c.video && c.video.dim != null ? c.video.dim : 25) / 100;
+      if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
     const [b1, b2] = c.bg === 'solid' ? [c.bg1, c.bg1] : c.bg === 'gradient' ? [c.bg1, c.bg2] : st.bg;
     if (c.bg === 'gradient') { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, b1); g.addColorStop(1, b2); ctx.fillStyle = g; }
     else if (c.bg === 'solid') ctx.fillStyle = b1;
@@ -252,7 +262,7 @@
     ctx.save(); ctx.clearRect(0, 0, W, H);
     // documental: un acercamiento lento a todo el cuadro
     if (key === 'docu' && c.details) { const z = 1 + 0.04 * (t / dur); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
-    drawBg(ctx, W, H, t, c, st, U);
+    drawBg(ctx, W, H, t, c, st, U, A);
     drawBack(ctx, W, H, t, c, key, st, U);
     const title = (c.title || '').trim(), sub = (c.sub || '').trim();
     const hasLogo = !!A.logo, base = Math.min(W, H) * (c.logoSize / 100);
@@ -293,14 +303,15 @@
   }
 
   // ---------- la pestaña ----------
-  const DEF = {mode: 'intro', style: 'chisme', logoAnim: 'pop', textAnim: 'letters', title: '', sub: '', font: 'Arial Black', color: '#ffffff',
+  const DEF = {video: null, mode: 'intro', style: 'chisme', logoAnim: 'pop', textAnim: 'letters', title: '', sub: '', font: 'Arial Black', color: '#ffffff',
     bg: 'style', bg1: '#111317', bg2: '#8569ff', details: true, logoSize: 42, dur: 5, format: '16:9', out: false, sound: null};
   const IO = {
-    c: {...DEF}, A: {logo: null, red: null, cyan: null, fx: null, fxCv: null, frame: 0}, ready: false, raf: 0, playing: false, t0: 0, T: 0, audio: new Audio(), busy: false,
+    c: {...DEF}, A: {video: null, logo: null, red: null, cyan: null, fx: null, fxCv: null, frame: 0}, ready: false, raf: 0, playing: false, t0: 0, T: 0, audio: new Audio(), busy: false,
     save() { try { localStorage.setItem('ectube-io', JSON.stringify(this.c)); } catch (_) {} },
     load() {
       try { const d = JSON.parse(localStorage.getItem('ectube-io') || 'null'); if (d && typeof d === 'object') this.c = {...DEF, ...d}; } catch (_) {}
       try { const u = localStorage.getItem('ectube-io-logo'); if (u) this.setLogo(u, false); } catch (_) {}
+      if (this.c.video && this.c.video.path) this.loadVideo(this.c.video.path, false);
     },
     init() {
       if (!this.ready) {
@@ -325,10 +336,55 @@
       $('#ioFont').innerHTML = FONTS.map(f => `<option value="${esc(f)}"${c.font === f ? ' selected' : ''} style="font-family:'${esc(f)}'">${esc(f)}</option>`).join('');
       document.querySelectorAll('input[name=ioMode]').forEach(r => { r.checked = r.value === c.mode; });
       $('#ioTitle').value = c.title; $('#ioSub').value = c.sub; $('#ioColor').value = c.color;
-      $('#ioBg').value = c.bg; $('#ioBg1').value = c.bg1; $('#ioBg2').value = c.bg2; $('#ioBg1').hidden = c.bg === 'style'; $('#ioBg2').hidden = c.bg !== 'gradient';
+      $('#ioBg').value = c.bg; $('#ioBg1').value = c.bg1; $('#ioBg2').value = c.bg2; $('#ioBg1').hidden = c.bg === 'style' || c.bg === 'video'; $('#ioBg2').hidden = c.bg !== 'gradient';
+      this.fillVideo();
       $('#ioDetails').checked = c.details; $('#ioLogoSize').value = c.logoSize; $('#ioLogoSizePct').textContent = c.logoSize + '%';
       $('#ioDur').value = c.dur; $('#ioFormat').value = c.format; $('#ioOut').checked = c.out;
       this.fillSound(); this.fillLogo();
+    },
+    fillVideo() {
+      const c = this.c, v = c.video;
+      $('#ioVidOpts').hidden = c.bg !== 'video';
+      $('#ioVidName').textContent = v ? '🎬 ' + v.name : t('Sin video');
+      const d = v || {start: 0, fit: 'cover', dim: 25, audio: true, volume: 1};
+      $('#ioVidStart').value = fmt2(d.start || 0); $('#ioVidFit').value = d.fit || 'cover';
+      $('#ioVidDim').value = d.dim ?? 25; $('#ioVidDimPct').textContent = (d.dim ?? 25) + '%';
+      $('#ioVidAudio').checked = d.audio !== false; $('#ioVidVol').value = Math.round((d.volume ?? 1) * 100); $('#ioVidVolPct').textContent = Math.round((d.volume ?? 1) * 100) + '%';
+      ['#ioVidStart', '#ioVidFit', '#ioVidDim', '#ioVidAudio', '#ioVidVol'].forEach(x => { $(x).disabled = !v; });
+    },
+    // 🎬 tu video de fondo (EC-Tube hace una copia compatible si tu navegador no lo puede mostrar)
+    async loadVideo(path, fresh, media) {
+      try {
+        let m = media || (await api('/api/media-path', {path})).media;
+        m = await compatMedia(m, txt => { $('#ioMsg').textContent = txt; });
+        const el = $('#ioVideo'); this.A.video = el;
+        el.muted = true; el.src = '/media/' + m.token; this.token = m.token;
+        await new Promise((res, rej) => { el.onloadeddata = res; el.onerror = () => rej(new Error('No pude abrir ese video.')); });
+        this.vlen = el.duration || 0;
+        if (fresh) {
+          const v = this.c.video; v.start = 0;
+          this.c.dur = Math.max(2, Math.min(30, Math.floor((this.vlen || 5) * 2) / 2)); $('#ioDur').value = this.c.dur; this.save();
+          $('#ioMsg').textContent = this.vlen > 30 ? tf('Tu video dura {0}: el intro usa hasta 30 segundos. Elige desde qué segundo empieza.', fmt2(this.vlen)) : '';
+        }
+        this.vseek(this.T, true);
+      } catch (error) { this.A.video = null; $('#ioMsg').textContent = t(error.message || 'No pude abrir ese video.'); }
+    },
+    vstart() { return (this.c.video && this.c.video.start) || 0; },
+    vOn() { return this.c.bg === 'video' && this.A.video && this.c.video; },
+    vseek(T, draw) {  // el video en el momento T del intro
+      const v = this.A.video; if (!v || !this.vOn()) { if (draw) this.frameAt(T); return Promise.resolve(); }
+      const want = Math.min(Math.max(0, (v.duration || 1e9) - 0.05), this.vstart() + T);
+      return new Promise(res => {
+        if (Math.abs(v.currentTime - want) < 0.001 && v.readyState >= 2) { if (draw) this.frameAt(T); res(); return; }
+        const done = () => { v.removeEventListener('seeked', done); const fin = () => { if (draw) this.frameAt(T); res(); };
+          if (v.requestVideoFrameCallback && !v.paused) v.requestVideoFrameCallback(fin); else fin(); };
+        v.addEventListener('seeked', done); v.currentTime = want;
+      });
+    },
+    vplay() {
+      const v = this.A.video; if (!v || !this.vOn()) return;
+      const vd = this.c.video; v.muted = !(vd.audio !== false); v.volume = Math.min(1, vd.volume ?? 1);
+      v.currentTime = this.vstart() + this.T; v.play().catch(() => {});
     },
     fillSound() {
       const s = this.c.sound;
@@ -361,7 +417,7 @@
       img.src = src;
     },
     reset() {
-      this.stop(); this.c = {...DEF}; this.A.logo = null; this.A.src = ''; this.result = null;
+      this.stop(); this.c = {...DEF}; this.A.logo = null; this.A.src = ''; this.result = null; this.A.video = null; $('#ioVideo').removeAttribute('src');
       try { localStorage.removeItem('ectube-io'); localStorage.removeItem('ectube-io-logo'); } catch (_) {}
       $('#ioMsg').textContent = ''; $('#ioResult').hidden = true; this.fill(); this.resize(); this.T = 0; this.play();
     },
@@ -369,17 +425,17 @@
     frameAt(T) { const cv = $('#ioCanvas'); draw(cv.getContext('2d'), cv.width, cv.height, T, this.c, this.A, this.hint()); },
     play() {
       this.stop(); this.playing = true; this.t0 = performance.now() - this.T * 1000; $('#ioPlay').textContent = '⏸ ' + t('Pausa');
-      this.soundAt(this.T);
+      this.soundAt(this.T); this.vplay();
       const tick = now => {
         if (!this.playing) return;
         let T = (now - this.t0) / 1000;
-        if (T >= this.c.dur) { if ($('#ioLoop').checked) { this.t0 = now; T = 0; this.soundAt(0); } else { T = this.c.dur; this.T = T; this.frameAt(T - 0.001); this.stop(); this.seekUi(); return; } }
+        if (T >= this.c.dur) { if ($('#ioLoop').checked) { this.t0 = now; T = 0; this.soundAt(0); this.vplay(); } else { T = this.c.dur; this.T = T; this.frameAt(T - 0.001); this.stop(); this.seekUi(); return; } }
         this.T = T; this.frameAt(T); this.seekUi(); this.raf = requestAnimationFrame(tick);
       };
       this.raf = requestAnimationFrame(tick);
     },
-    stop() { this.playing = false; cancelAnimationFrame(this.raf); this.audio.pause(); clearTimeout(this.sndTimer); if ($('#ioPlay')) $('#ioPlay').textContent = '▶ ' + t('Ver'); },
-    restart() { this.T = 0; if (this.playing) this.play(); else { this.frameAt(0.0001); this.seekUi(); } },
+    stop() { this.playing = false; cancelAnimationFrame(this.raf); this.audio.pause(); if (this.A.video) this.A.video.pause(); clearTimeout(this.sndTimer); if ($('#ioPlay')) $('#ioPlay').textContent = '▶ ' + t('Ver'); },
+    restart() { this.T = 0; if (this.playing) this.play(); else { this.vseek(0.0001, true); this.seekUi(); } },
     seekUi() { $('#ioSeek').value = Math.round(this.T / this.c.dur * 1000); $('#ioTime').textContent = fmt2(this.T); },
     soundAt(T) {
       const s = this.c.sound; this.audio.pause(); clearTimeout(this.sndTimer); if (!s) return;
@@ -395,7 +451,8 @@
       this.busy = true; this.stop(); $('#ioCreate').disabled = true; $('#ioBar').hidden = false; $('#ioResult').hidden = true;
       const bar = $('#ioBar i'); let job = null;
       try {
-        job = await api('/api/ioshort/begin', {format: c.format, dur: c.dur, mode: c.mode, title: c.title, sound: c.sound ? {id: c.sound.id, at: c.sound.at || 0, volume: c.sound.volume ?? 1} : null});
+        const vid = this.vOn() ? {token: this.token, start: this.vstart(), audio: c.video.audio !== false, volume: c.video.volume ?? 1} : null;
+        job = await api('/api/ioshort/begin', {video: vid, format: c.format, dur: c.dur, mode: c.mode, title: c.title, sound: c.sound ? {id: c.sound.id, at: c.sound.at || 0, volume: c.sound.volume ?? 1} : null});
         const W = job.width, H = job.height, cv = mk(W, H), ctx = cv.getContext('2d');
         const keep = {w: this.A.fxCv && this.A.fxCv.width, h: this.A.fxCv && this.A.fxCv.height};
         if (this.A.fxCv) { this.A.fxCv.width = W; this.A.fxCv.height = H; }
@@ -405,6 +462,7 @@
         };
         const pending = new Set();
         for (let n = 0; n < job.frames; n++) {
+          if (vid) await this.vseek(n / job.fps, false);
           draw(ctx, W, H, n / job.fps, c, this.A, '');
           const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.93));
           const p = send(n, blob).finally(() => pending.delete(p)); pending.add(p);
@@ -445,15 +503,31 @@
   on('#ioTitle', 'input', e => set('title', e.target.value.slice(0, 60), false));
   on('#ioSub', 'input', e => set('sub', e.target.value.slice(0, 80), false));
   on('#ioLogoSize', 'input', e => { $('#ioLogoSizePct').textContent = e.target.value + '%'; set('logoSize', +e.target.value, false); });
-  on('#ioBg', 'change', e => { set('bg', e.target.value, false); $('#ioBg1').hidden = e.target.value === 'style'; $('#ioBg2').hidden = e.target.value !== 'gradient'; });
+  on('#ioBg', 'change', e => { set('bg', e.target.value, false); $('#ioBg1').hidden = e.target.value === 'style' || e.target.value === 'video'; $('#ioBg2').hidden = e.target.value !== 'gradient'; IO.fillVideo(); IO.vseek(IO.T, true); });
+  on('#ioVidPick', 'click', async () => {
+    const b = $('#ioVidPick'); b.disabled = true;
+    try {
+      const d = await api('/api/pick-file', {}); if (!d.media) return;
+      if (d.media.kind !== 'video') { $('#ioMsg').textContent = t('Ese archivo no es un video. Elige un video para el fondo.'); return; }
+      const m = d.media, sep = m.folder.includes('\\') ? '\\' : '/';
+      IO.c.video = {path: m.folder + sep + m.name, name: m.name, start: 0, fit: (IO.c.video && IO.c.video.fit) || 'cover', dim: IO.c.video ? IO.c.video.dim : 25, audio: true, volume: 1};
+      IO.c.bg = 'video'; IO.save(); IO.fill(); IO.stop(); IO.T = 0; await IO.loadVideo(IO.c.video.path, true, m); IO.seekUi();
+    } catch (error) { $('#ioMsg').textContent = t(error.message); }
+    finally { b.disabled = false; }
+  });
+  on('#ioVidStart', 'change', e => { const v = IO.c.video, n = parseTime(e.target.value); if (v && !isNaN(n)) { v.start = Math.max(0, Math.min(Math.max(0, (IO.vlen || 1e9) - 1), n)); IO.save(); } IO.fillVideo(); IO.stop(); IO.restart(); });
+  on('#ioVidFit', 'change', e => { if (IO.c.video) { IO.c.video.fit = e.target.value; IO.save(); IO.frameAt(IO.T); } });
+  on('#ioVidDim', 'input', e => { if (IO.c.video) { IO.c.video.dim = +e.target.value; $('#ioVidDimPct').textContent = e.target.value + '%'; IO.save(); IO.frameAt(IO.T); } });
+  on('#ioVidAudio', 'change', e => { if (IO.c.video) { IO.c.video.audio = e.target.checked; IO.save(); if (IO.A.video) IO.A.video.muted = !e.target.checked; } });
+  on('#ioVidVol', 'input', e => { if (IO.c.video) { IO.c.video.volume = +e.target.value / 100; $('#ioVidVolPct').textContent = e.target.value + '%'; IO.save(); if (IO.A.video) IO.A.video.volume = Math.min(1, IO.c.video.volume); } });
   on('#ioBg1', 'input', e => set('bg1', e.target.value, false));
   on('#ioBg2', 'input', e => set('bg2', e.target.value, false));
   on('#ioDetails', 'change', e => set('details', e.target.checked, false));
   on('#ioOut', 'change', e => set('out', e.target.checked));
-  on('#ioDur', 'change', e => { const v = Math.min(15, Math.max(2, parseFloat(e.target.value) || 5)); e.target.value = v; set('dur', v); });
+  on('#ioDur', 'change', e => { const v = Math.min(30, Math.max(2, parseFloat(e.target.value) || 5)); e.target.value = v; set('dur', v); });
   on('#ioFormat', 'change', e => { IO.c.format = e.target.value; IO.save(); IO.resize(); IO.restart(); });
   on('#ioPlay', 'click', () => { if (IO.playing) IO.stop(); else { if (IO.T >= IO.c.dur - 0.01) IO.T = 0; IO.play(); } });
-  on('#ioSeek', 'input', e => { IO.stop(); IO.T = +e.target.value / 1000 * IO.c.dur; IO.frameAt(Math.min(IO.T, IO.c.dur - 0.001)); IO.seekUi(); });
+  on('#ioSeek', 'input', e => { IO.stop(); IO.T = +e.target.value / 1000 * IO.c.dur; IO.vseek(Math.min(IO.T, IO.c.dur - 0.001), true); IO.seekUi(); });
   on('#ioSoundPick', 'click', () => { Fx.pickFor = x => { IO.c.sound = {id: x.id, name: Fx.name(x), url: x.url, at: 0, volume: 1}; IO.save(); IO.fillSound(); IO.restart(); }; Fx.open().then(() => { $('#fxTitle').textContent = t('🔊 Elegir sonido para el IO-Short'); }); });
   on('#ioSoundDel', 'click', () => { IO.c.sound = null; IO.save(); IO.fillSound(); IO.audio.pause(); });
   on('#ioSoundTest', 'click', () => { const s = IO.c.sound; if (s) Fx.play(s.url, 0, null, 'io'); });

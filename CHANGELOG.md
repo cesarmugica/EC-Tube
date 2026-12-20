@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 6.5.0 — 🎬 Tu video de fondo en el IO-Short
+- En 🎞 Crear IO-Short → «4. Fondo» ahora puedes elegir **🎬 Tu video**: tu logo, tu texto con su animación y los detalles del estilo van encima de tu propio video (por ejemplo, unos ojos tenebrosos con el estilo 👻 Terror).
+  - Eliges desde qué segundo del video empieza, si llena toda la pantalla o se ve completo, y cuánto se oscurece para que el texto se lea bien.
+  - Puedes usar el audio del video (con su volumen), y además un sonido; los dos se mezclan.
+  - La vista previa corre con tu video. Al crear, cada cuadro toma el momento exacto del video (tarda un poco más que con fondo de color).
+- El IO-Short ahora puede durar hasta **30 segundos**.
+
 ## 6.4.0 — 🎞 Crear IO-Short y el menú en dos renglones
 - El menú de arriba ahora va en dos renglones: **⬇ Descargar · ✂ Editar · 🎞 Crear IO-Short · 💬 Subtítulos**, y **🎤 Karaoke · 🎸 Band-X · 🎵 Reproductor**.
 - **⬇ Descargar** y **✂ Editar** ahora son pestañas separadas. En Editar están la edición (audio, video, o video con su audio) y 📁 Tus archivos. Con «✂ Editar» en una descarga terminada te lleva directo ahí. Cada una tiene su propio «🧹 Borrar y comenzar de nuevo».
