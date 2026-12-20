@@ -283,6 +283,9 @@
     .vz-scr { display: grid; place-items: center; background: #000; border-radius: 10px; overflow: hidden; min-height: 60px; }
     .vz-scr video { width: 100%; max-height: 27vh; display: block; background: #000; }
     .ed-visor.auto-small .vz-scr { display: none; } .vz-hint { color: var(--muted); font-size: .85rem; }
+    .vz-tr { display: inline-flex; align-items: center; gap: 6px; } .vz-tr button { width: 40px; height: 34px; padding: 0; font-size: 1rem; }
+    .vz-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .88rem; min-width: 128px; }
+    .ed-visor.aud .vz-scr { display: none; } .ed-visor.aud { box-shadow: none; }
     .ed-visor.small .vz-scr video { max-height: 18vh; }
     .vz-empty { color: var(--muted); margin: 20px; }
     .ios { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: .9rem; color: var(--muted); }
@@ -655,6 +658,8 @@
       <nav class="ed-steps" id="edSteps" aria-label="Pasos de la edición"></nav>
       <div class="ed-visor" id="edVisor" hidden>
         <div class="vz-bar"><span class="vz-title" id="edVisorTitle"></span><span class="vz-hint" id="edVisorHint" hidden>· En este paso lo ves en el lienzo de abajo</span><span class="grow"></span>
+          <span class="vz-tr"><button type="button" class="secondary" id="edTPlay" title="Reproducir">▶</button><button type="button" class="secondary" id="edTStop" title="Detener (regresa al inicio)">⏹</button><span class="vz-time" id="edTTime">0:00.00 / 0:00.00</span></span>
+          <button type="button" class="secondary" id="edVisorBuild" hidden>🔄 Armarlo</button>
           <label class="ios" title="Sin editar: el original o el fragmento que estás ajustando · Editado: cómo va a quedar, con todo"><span id="edVisorRawL">Sin editar</span><input type="checkbox" id="edVisorEdited"><span class="sl" aria-hidden="true"></span><span id="edVisorEdL">Editado</span></label>
           <button type="button" class="secondary" id="edVisorFold" title="Hacer chico / grande el visor">▾</button></div>
         <div class="vz-scr" id="edVisorScr"><p class="vz-empty" id="edVisorEmpty">Agrega un video para verlo aquí.</p></div>
@@ -1418,6 +1423,11 @@
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
       // 6.7.0 pasos y visor
+      "Pasa el mouse sobre la onda para ver ese cuadro arriba · arrastra sobre la regla (los números) para recorrer el video · arrastra sobre la onda para marcar un tramo · clic para ir a ese punto.": "Hover over the waveform to see that frame above · drag over the ruler (the numbers) to scrub the video · drag over the waveform to mark a section · click to go to that point.",
+      "Pasa el mouse para ver ese cuadro arriba · arrastra sobre la regla para recorrer · arrastra los bordes blancos para ajustar (ves el cuadro del corte) · rueda = zoom.": "Hover to see that frame above · drag over the ruler to scrub · drag the white edges to adjust (you see the frame of the cut) · wheel = zoom.",
+      "Detener (regresa al inicio)": "Stop (back to the start)",
+      "🔄 Armarlo": "🔄 Build it",
+      "Editado: todavía no está armado": "Edited: not built yet",
       "▶ Ver todo el video": "▶ Watch whole video",
       "▶ Ver fragmento": "▶ Watch clip",
       "🎬 Ver edición final": "🎬 Watch final edit",
@@ -2347,7 +2357,7 @@
     const t = text => (LANG === 'en' && text && EN[text]) || text;
     const tf = (text, ...values) => t(text).replace(/\{(\d)\}/g, (_, i) => values[+i]);
     // 6.7.1: en video los botones dicen «Ver», en audio «Escuchar»
-    const VW = {"▶ Escuchar todo": "▶ Ver todo el video", "▶ Escuchar fragmento": "▶ Ver fragmento", "🎧 Escuchar edición final": "🎬 Ver edición final", "🎧 Escuchar edición (fragmento + sonidos)": "🎧 Oír el fragmento con sus sonidos", "🔄 Armar y escuchar la unión de los fragmentos": "🔄 Armar y ver la unión de los fragmentos", "Presiona «▶ Escuchar todo» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.": "Presiona «▶ Ver todo el video» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.", "Escuchar": "Ver", "Toda la pista, desde el inicio, sin parar en lo marcado": "Todo el video, desde el inicio, sin parar en lo marcado", "Toda la pista de donde sale este fragmento, desde el inicio, sin parar en lo marcado": "Todo el video de donde sale este fragmento, desde el inicio, sin parar en lo marcado", "Une todos los fragmentos con sus capas y sonidos, y la reproduce completa": "Une todos los fragmentos con sus capas, sonidos y animaciones, y la muestra completa en el visor («Editado»)"};
+    const VW = {"Arrastra sobre la onda para marcar un tramo · clic para ir a ese punto. Lo plano es silencio.": "Pasa el mouse sobre la onda para ver ese cuadro arriba · arrastra sobre la regla (los números) para recorrer el video · arrastra sobre la onda para marcar un tramo · clic para ir a ese punto.", "Arrastra los bordes blancos para ajustar · clic para ir a ese punto · rueda = zoom · Shift + rueda o la barra = moverte.": "Pasa el mouse para ver ese cuadro arriba · arrastra sobre la regla para recorrer · arrastra los bordes blancos para ajustar (ves el cuadro del corte) · rueda = zoom.", "▶ Escuchar todo": "▶ Ver todo el video", "▶ Escuchar fragmento": "▶ Ver fragmento", "🎧 Escuchar edición final": "🎬 Ver edición final", "🎧 Escuchar edición (fragmento + sonidos)": "🎧 Oír el fragmento con sus sonidos", "🔄 Armar y escuchar la unión de los fragmentos": "🔄 Armar y ver la unión de los fragmentos", "Presiona «▶ Escuchar todo» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.": "Presiona «▶ Ver todo el video» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.", "Escuchar": "Ver", "Toda la pista, desde el inicio, sin parar en lo marcado": "Todo el video, desde el inicio, sin parar en lo marcado", "Toda la pista de donde sale este fragmento, desde el inicio, sin parar en lo marcado": "Todo el video de donde sale este fragmento, desde el inicio, sin parar en lo marcado", "Une todos los fragmentos con sus capas y sonidos, y la reproduce completa": "Une todos los fragmentos con sus capas, sonidos y animaciones, y la muestra completa en el visor («Editado»)"};
     const vw = text => t(typeof Edit !== 'undefined' && Edit.kind === 'video' && VW[text] ? VW[text] : text);
     // Parar EXACTO en el final del tramo: «timeupdate» llega cada ~¼ de segundo y se pasaba de largo;
     // mientras suena se revisa en cada cuadro (~60 veces por segundo) y se deja el reproductor justo en el final.
@@ -2774,6 +2784,12 @@
         for (let t = Math.ceil(v0 / step) * step; t <= v1; t += step) { g.fillRect(X(t), h - 14, 1, 4); g.fillText(fmt2(t).replace(/\.00$/, ''), X(t) + 2, h - 3); }
         const now = this.o.now ? this.o.now() : null;
         if (now != null && now >= v0 && now <= v1) { g.fillStyle = '#f2c94c'; g.fillRect(X(now) - 1, 0, 2, h); }
+        if (this.hoverT != null && this.hoverT >= v0 && this.hoverT <= v1) {  // 6.7.2: dónde va el mouse (y ese cuadro se ve en el visor)
+          const x = X(this.hoverT), lab = fmt2(this.hoverT); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - 0.5, 0, 1, h - 14);
+          g.font = '600 10px Segoe UI, sans-serif'; const tw = g.measureText(lab).width + 8, lx = Math.min(w - tw, Math.max(0, x - tw / 2));
+          g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(lx, 1, tw, 14); g.fillStyle = '#fff'; g.fillText(lab, lx + 4, 12);
+        }
+        g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, h - 14, w, 14);  // la regla: arrastrar aquí = recorrer el video
       }
       syncNav() {
         if (!this.nav) return;
@@ -2792,6 +2808,11 @@
             this.drag = {pan: true, x0: event.clientX, v: [...this.view]}; box.setPointerCapture(event.pointerId); box.style.cursor = 'grabbing'; event.preventDefault(); return;
           }
           if (event.button !== 0) return;
+          const rr = box.getBoundingClientRect();
+          if (this.o.hover && event.clientY > rr.bottom - 18) {  // 6.7.2: arrastrar sobre la regla de tiempo = recorrer el video (sin marcar nada)
+            this.drag = {scrub: true}; box.setPointerCapture(event.pointerId); box.style.cursor = 'col-resize';
+            const tt = this.timeAt(event); this.hoverT = tt; if (this.o.seek) this.o.seek(tt); this.draw(); event.preventDefault(); return;
+          }
           const t0 = this.timeAt(event), x = this.px(t0), sel = this.o.sel ? this.o.sel() : null;
           const edge = sel && this.o.setSel ? (Math.abs(x - this.px(sel[0])) < 8 ? 0 : Math.abs(x - this.px(sel[1])) < 8 ? 1 : -1) : -1;
           this.drag = {t0, x0: event.clientX, edge, moved: false};
@@ -2799,21 +2820,27 @@
         });
         box.addEventListener('pointermove', event => {
           const dr = this.drag;
+          if (dr && dr.scrub) { const tt = this.timeAt(event); this.hoverT = tt; if (this.o.seek) this.o.seek(tt); this.draw(); return; }
           if (!dr) {
             const sel = this.o.sel ? this.o.sel() : null, r = box.getBoundingClientRect(), x = event.clientX - r.left;
-            box.style.cursor = event.altKey ? 'grab' : sel && this.o.setSel && (Math.abs(x - this.px(sel[0])) < 8 || Math.abs(x - this.px(sel[1])) < 8) ? 'ew-resize' : this.o.newSel === false ? 'pointer' : 'crosshair';
+            const ruler = this.o.hover && event.clientY > r.bottom - 18;
+            box.style.cursor = ruler ? 'col-resize' : event.altKey ? 'grab' : sel && this.o.setSel && (Math.abs(x - this.px(sel[0])) < 8 || Math.abs(x - this.px(sel[1])) < 8) ? 'ew-resize' : this.o.newSel === false ? 'pointer' : 'crosshair';
+            if (this.o.hover && this.d()) { this.hoverT = this.timeAt(event); this.o.hover(this.hoverT); this.draw(); }
             return;
           }
           if (dr.pan) { const span = dr.v[1] - dr.v[0], dt = -(event.clientX - dr.x0) / box.clientWidth * span; this.setView(dr.v[0] + dt, dr.v[1] + dt); return; }
           if (Math.abs(event.clientX - dr.x0) >= 4) dr.moved = true;
           if (!dr.moved || !this.o.setSel) return;
           const t1 = this.timeAt(event), sel = this.o.sel();
+          if (this.o.hover) { this.hoverT = t1; this.o.hover(t1); }  // al mover un borde, se ve el cuadro de ese punto
           if (dr.edge === 0) this.o.setSel(Math.min(t1, sel[1] - 0.1), sel[1], false);
           else if (dr.edge === 1) this.o.setSel(sel[0], Math.max(t1, sel[0] + 0.1), false);
           else if (this.o.newSel !== false) this.o.setSel(Math.min(dr.t0, t1), Math.max(dr.t0, t1), false);
         });
+        box.addEventListener('pointerleave', () => { if (this.drag) return; if (this.hoverT != null) { this.hoverT = null; this.draw(); } if (this.o.hoverEnd) this.o.hoverEnd(); });
         const up = () => {
           const dr = this.drag; this.drag = null; box.style.cursor = '';
+          if (dr && dr.scrub) { if (this.o.hoverEnd) this.o.hoverEnd(true); return; }
           if (!dr || dr.pan) return;
           if (!dr.moved) { if (this.o.seek) this.o.seek(dr.t0); this.draw(); }
           else if (this.o.setSel) { const sel = this.o.sel(); this.o.setSel(sel[0], sel[1], true); }
@@ -2897,6 +2924,7 @@
         [['#edPlayAll', '▶ Escuchar todo', 'Toda la pista, desde el inicio, sin parar en lo marcado'], ['#edPlaySel', '▶ Escuchar fragmento'], ['#edPreview', '▶ Escuchar todo'],
          ['#edCutPlay', '▶ Escuchar fragmento'], ['#edOutPlay', '🎧 Escuchar edición final'], ['#edBuild', '🔄 Armar y escuchar la unión de los fragmentos', 'Une todos los fragmentos con sus capas y sonidos, y la reproduce completa']]
           .forEach(([q, txt, tip]) => { const b = $(q); if (!b) return; b.textContent = vw(txt); if (tip) b.title = vw(tip); });
+        if (this.cur()?.peaks) $('#edWaveInfo').textContent = vw('Arrastra sobre la onda para marcar un tramo · clic para ir a ese punto. Lo plano es silencio.');
         if (!this.fpeaks) $('#edFInfo').textContent = vw('Presiona «▶ Escuchar todo» (abajo) para ver aquí su onda. Arrastra los bordes blancos para recortar el inicio o el final de todo.');
         this.syncTracks(); if (typeof Visor !== 'undefined') { Visor.sync(); Steps.render(); }
       },
@@ -2967,7 +2995,7 @@
           $('#edWaveInfo').textContent = t('Leyendo la onda…'); this.draw();
           try { const w = await api('/api/peaks', {token: m.token, buckets: 4000}); m.peaks = w.peaks; m.duration = m.duration || w.duration; }
           catch (error) { m.peaks = []; this.say(t(error.message)); }
-          $('#edWaveInfo').textContent = t('Arrastra sobre la onda para marcar un tramo · clic para ir a ese punto. Lo plano es silencio.');
+          $('#edWaveInfo').textContent = vw('Arrastra sobre la onda para marcar un tramo · clic para ir a ese punto. Lo plano es silencio.');
         }
         if (range) this.setSel(range[0], range[1]); else if (!same) this.setSel(0, m.duration);
         if (!same || range) this.zoomAll(range);
@@ -3139,7 +3167,9 @@
         b.wv = new WaveView({box: el.querySelector('.wave'), nav: el.querySelector('.wnav'), dur: () => m.duration || 0, peaks: () => m.peaks,
           sel: () => { const F = this.fragOf(uid); return F ? [F.start, F.end] : null; },
           setSel: (a, c, done) => this.setFrag(uid, a, c, done), now: () => media.readyState ? media.currentTime : null,
-          seek: tt => { media.currentTime = tt; this.tickBlock(b); }, focus: () => this.setFocus(uid)});
+          seek: tt => { Scrub.keep(media); media.currentTime = tt; this.tickBlock(b); }, focus: () => this.setFocus(uid),
+          hover: tt => { if (this.kind === 'video' && this.trackOf(uid) === 'main') { Visor.edited && Visor.setEdited(false); Visor.setRaw(media, tf('Fragmento {0}: {1}', this.list('main').indexOf(this.fragOf(uid)) + 1, m.name)); } Scrub.peek(media, tt); },
+          hoverEnd: keep => keep ? Scrub.keep(media) : Scrub.done(media)});
         this.blk[uid] = b; this.ensurePeaks(m);
         return b;
       },
@@ -3167,7 +3197,7 @@
         el.querySelector('.eb-fx').hidden = tr !== 'main';
         { const vid = this.kind === 'video' && tr === 'main', w = x => t(vid && VW[x] ? VW[x] : x);
           const pa = el.querySelector('[data-a=playall]'); pa.textContent = w('▶ Escuchar todo'); pa.title = w('Toda la pista de donde sale este fragmento, desde el inicio, sin parar en lo marcado');
-          el.querySelector('[data-a=playsel]').textContent = w('▶ Escuchar fragmento'); el.querySelector('[data-a=mix]').textContent = w('🎧 Escuchar edición (fragmento + sonidos)'); }
+          el.querySelector('[data-a=playsel]').textContent = w('▶ Escuchar fragmento'); el.querySelector('.wave-tools .grow').textContent = w('Arrastra los bordes blancos para ajustar · clic para ir a ese punto · rueda = zoom · Shift + rueda o la barra = moverte.'); el.querySelector('[data-a=mix]').textContent = w('🎧 Escuchar edición (fragmento + sonidos)'); }
         b.media.muted = this.kind === 'video' && tr === 'main' && this.vaudio !== 'own';  // «🔇 Sin audio» u «otra pista»: el fragmento no suena con el audio del video
         el.classList.toggle('on', this.focus === b.uid);
         const sk = el.querySelector('[data-a=seek]'); sk.min = F.start; sk.max = F.end;
@@ -3396,7 +3426,7 @@
               setTimeout(poll, 600); return;
             }
             this.job = null; this.render();
-            if (st.status !== 'done') { this.say(t(st.error || (st.status === 'cancelled' ? 'Cancelado.' : 'No se pudo guardar la edición.'))); return; }
+            if (st.status !== 'done') { const m = t(st.error || (st.status === 'cancelled' ? 'Cancelado.' : 'No se pudo guardar la edición.')); this.say(m); if (preview) { Visor.building = false; Visor.err = m; Visor.sync(); } return; }
             if (preview) {
               const tag = this.kind === 'video' ? 'video' : 'audio';
               const d3 = t('Es la unión de tus fragmentos, con sus capas, sonidos y animaciones, completa (todavía sin recorte). Su ▶ toca solo lo marcado y con la entrada / salida suave (como se va a guardar); «▶ Escuchar todo» la toca completa. Si cambias algo, se vuelve a armar sola.');
@@ -3417,14 +3447,49 @@
             }
           };
           setTimeout(poll, 400);
-        } catch (error) { this.job = null; this.render(); const msg = error.message || ''; this.say(msg.startsWith('Pista de audio: ') ? t('🎵 Pista de audio') + ': ' + t(msg.slice(16)) : t(msg)); }
+        } catch (error) { this.job = null; Visor.building = false; Visor.err = t(error.message || ''); this.render(); const msg = error.message || ''; this.say(msg.startsWith('Pista de audio: ') ? t('🎵 Pista de audio') + ': ' + t(msg.slice(16)) : t(msg)); }
       },
     };
 
+    // ---------- 6.7.2: recorrer el video con el mouse sobre la onda (sin perder dónde ibas) ----------
+    const Scrub = {
+      peek(el, t) {
+        if (!el || el.tagName !== 'VIDEO' || !el.paused || !el.readyState) return;  // en audio no hay cuadro que ver
+        if (el._from == null) el._from = el.currentTime;
+        el._want = t; if (el._busy) return;
+        const go = () => { if (el._want == null) { el._busy = false; return; } const w = el._want; el._want = null; el._busy = true; el.currentTime = w; };
+        if (!el._hooked) { el._hooked = true; el.addEventListener('seeked', () => { el._busy = false; if (el._want != null) go(); }); }
+        go();
+      },
+      done(el) { if (!el || el._from == null) return; const f = el._from; el._from = null; el._want = null; if (el.paused) el.currentTime = f; },
+      keep(el) { if (el) { el._from = null; el._want = null; } },
+    };
     // ---------- 6.7.0: un solo visor para todos los pasos (Sin editar / Editado) ----------
     const Visor = {
       raw: null, rawTitle: '', edited: false, shown: null, small: false,
       on() { return Edit.kind === 'video'; },
+      building: false, err: '',
+      target() { return this.on() ? this.shown : (this.edited ? Edit.prev() : (this.raw || Edit.el)); },
+      // ▶ ⏸ ⏹ generales: siempre actúan sobre lo que estás viendo (o escuchando)
+      play() {
+        const el = this.target(); if (!el) { if (this.edited && Edit.frags.length) Edit.playFinal('cut'); return; }
+        const b = Object.values(Edit.blk).find(x => x.media === el);
+        if (b) { const F = Edit.fragOf(b.uid); if (F) { Edit.playBlock(b, el.currentTime >= F.start && el.currentTime < F.end - 0.05 ? el.currentTime : F.start); return; } }
+        if (el === Edit.prev() && Edit.prevStale) { Edit.playFinal('cut'); return; }
+        el.play().catch(() => {});
+      },
+      pause() { const el = this.target(); if (el) el.pause(); },
+      stop() {
+        const el = this.target(); if (!el) return; el.pause();
+        const b = Object.values(Edit.blk).find(x => x.media === el);
+        el.currentTime = b ? (Edit.fragOf(b.uid)?.start || 0) : el === Edit.el ? (Edit.sel[0] || 0) : el === Edit.prev() ? (Edit.cut ? Edit.cut[0] : 0) : 0;
+      },
+      tick() {
+        const el = this.target(), pl = el && !el.paused;
+        $('#edTPlay').textContent = pl ? '⏸' : '▶'; $('#edTPlay').title = pl ? t('Pausa') : t('Reproducir');
+        $('#edTTime').textContent = el && el.readyState ? `${fmt2(el.currentTime)} / ${fmt2(el.duration || 0)}` : '0:00.00 / 0:00.00';
+        ['#edTPlay', '#edTStop'].forEach(q => { $(q).disabled = !el && !(this.edited && Edit.frags.length); });
+      },
       home(el) { if (el && !el._home && el.parentElement && el.parentElement.id !== 'edVisorScr') el._home = el.parentElement; },
       put(el) {  // mover el reproductor al visor (moverlo lo pausa: solo se hace antes de darle ▶)
         if (this.shown === el) return;
@@ -3442,20 +3507,37 @@
       setEdited(on) { this.edited = on; $('#edVisorEdited').checked = on; this.sync(); },
       sync() {
         const box = $('#edVisor');
-        box.hidden = !this.on() || !Edit.sources.length;
-        if (!this.on()) { if (this.shown) this.back(this.shown); return; }
+        box.hidden = !Edit.sources.length; box.classList.toggle('aud', !this.on());
+        if (!this.on()) {  // en audio no hay imagen: el visor es solo la barra con ▶ ⏸ ⏹ y el interruptor
+          if (this.shown) this.back(this.shown);
+          $('#edVisorTitle').textContent = this.edited ? (Edit.prev() && !Edit.prevStale ? t('Editado: como va a quedar') : (this.building || Edit.job) ? t('Armando la vista previa…') : this.err || t('Editado')) : (this.rawTitle || t('Sin editar'));
+          $('#edVisorRawL').classList.toggle('cur', !this.edited); $('#edVisorEdL').classList.toggle('cur', this.edited); this.tick(); return;
+        }
         const p = Edit.prev();
         const want = this.edited ? (p && !Edit.prevStale ? p : null) : this.raw;
         this.put(want);
-        $('#edVisorTitle').textContent = this.edited ? (want ? t('Editado: como va a quedar') : Edit.job ? t('Armando la vista previa…') : t('Editado: presiona el interruptor otra vez para armarla')) : (this.rawTitle || t('Sin editar'));
+        if (want || Edit.job) this.building = this.building && !want;
+        $('#edVisorTitle').textContent = this.edited ? (want ? t('Editado: como va a quedar') : (this.building || Edit.job) ? t('Armando la vista previa…') : this.err || t('Editado: todavía no está armado')) : (this.rawTitle || t('Sin editar'));
+        $('#edVisorBuild').hidden = !(this.edited && !want && !this.building && !Edit.job && Edit.frags.length);
+        this.tick();
         $('#edVisorRawL').classList.toggle('cur', !this.edited); $('#edVisorEdL').classList.toggle('cur', this.edited);
       },
     };
     $('#edVisorEdited').addEventListener('change', e => {
       const on = e.target.checked; Edit.pauseAll(); Visor.edited = on;
-      if (on && Edit.frags.length && (!Edit.prev() || Edit.prevStale)) { Edit.afterPreview = () => Visor.sync(); Edit.run(true); }
+      if (on && Edit.frags.length && (!Edit.prev() || Edit.prevStale)) Visor.build();
       if (on && !Edit.frags.length) Edit.say(t('Primero agrega un fragmento: lo editado se arma con tus fragmentos.'));
       Visor.sync();
+    });
+    Visor.build = () => { Visor.building = true; Visor.err = ''; Edit.afterPreview = () => { Visor.building = false; Visor.sync(); }; Edit.run(true); Visor.sync(); };
+    $('#edVisorBuild').addEventListener('click', () => Visor.build());
+    $('#edTPlay').addEventListener('click', () => { const el = Visor.target(); if (el && !el.paused) Visor.pause(); else Visor.play(); });
+    $('#edTStop').addEventListener('click', () => Visor.stop());
+    setInterval(() => { if (!$('#tabEdit').hidden && !$('#edVisor').hidden) Visor.tick(); }, 200);
+    // Espacio = ▶ / ⏸ (cuando no estás escribiendo)
+    document.addEventListener('keydown', e => {
+      if (e.code !== 'Space' || $('#tabEdit').hidden || $('#edVisor').hidden || e.target.closest('input, textarea, select, button, [contenteditable]') || !$('#askBox').hidden) return;
+      e.preventDefault(); $('#edTPlay').click();
     });
     $('#edVisorFold').addEventListener('click', () => { Visor.small = !Visor.small; $('#edVisor').classList.toggle('small', Visor.small); $('#edVisorFold').textContent = Visor.small ? '▴' : '▾'; Visor.sync(); });
     // ---------- 6.7.0: los pasos numerados ----------
@@ -4420,13 +4502,17 @@
     // Onda de la fuente: arrastrar = marcar un tramo (o mover uno de sus bordes) · clic = ir a ese punto · rueda = zoom · Shift+rueda o barra = moverse
     Edit.wv = new WaveView({box: $('#edWave'), nav: $('#edNav'), dur: () => Edit.cur()?.duration || 0, peaks: () => Edit.cur()?.peaks,
       sel: () => Edit.cur() ? Edit.sel : null, setSel: (a, b) => Edit.setSel(a, b), now: () => Edit.el ? Edit.el.currentTime : null,
-      seek: tt => { if (Edit.el) Edit.el.currentTime = tt; }, decor: (...args) => Edit.decorUsed(...args)});
+      seek: tt => { if (Edit.el) { Scrub.keep(Edit.el); Edit.el.currentTime = tt; } }, decor: (...args) => Edit.decorUsed(...args),
+      hover: tt => { const el = Edit.el; if (!el) return; if (Edit.kind === 'video') { Visor.edited && Visor.setEdited(false); Visor.setRaw(el, tf('Original: {0}', Edit.cur()?.name || '')); } Scrub.peek(el, tt); },
+      hoverEnd: keep => { if (Edit.el) keep ? Scrub.keep(Edit.el) : Scrub.done(Edit.el); }});
     // Onda de la edición final (de la vista previa): sus bordes son el recorte del inicio y el final de todo
     Edit.fw = new WaveView({box: $('#edFWave'), nav: $('#edFNav'), dur: () => Edit.total(),
       peaks: () => Edit.fpeaks && Math.abs(Edit.fpeaksDur - Edit.total()) < 0.75 ? Edit.fpeaks : null,
       sel: () => Edit.total() ? (Edit.cut || [0, Edit.total()]) : null, newSel: false,
       setSel: (a, b, done) => Edit.setCut(a, b, done), now: () => Edit.prev() ? Edit.prev().currentTime : null,
-      seek: tt => { const p = Edit.prev(); if (p) p.currentTime = tt; }, decor: (...args) => Edit.decorFinal(...args),
+      seek: tt => { const p = Edit.prev(); if (p) { Scrub.keep(p); p.currentTime = tt; } }, decor: (...args) => Edit.decorFinal(...args),
+      hover: tt => { const p = Edit.prev(); if (!p || Edit.prevStale) return; if (Edit.kind === 'video' && !Visor.edited) Visor.setEdited(true); Scrub.peek(p, tt); },
+      hoverEnd: keep => { const p = Edit.prev(); if (p) keep ? Scrub.keep(p) : Scrub.done(p); },
       gain: tt => Edit.fadeGain(tt), envelope: (...args) => Edit.drawFades(...args)});
     $('#edFZoomIn').addEventListener('click', () => Edit.fw.zoom(0.5));
     $('#edFZoomOut').addEventListener('click', () => Edit.fw.zoom(2));

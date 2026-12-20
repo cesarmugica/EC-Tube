@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 6.8.0 — Controles generales y recorrer el video sobre la onda
+- **▶ ⏸ ⏹ generales** en la barra del visor (siempre arriba, en todos los pasos y también en audio): reproducen lo que estás viendo, sea el original, el fragmento que ajustas o lo editado, con su tiempo. ⏹ detiene y regresa al inicio de ese tramo. La **barra espaciadora** hace ▶ / ⏸.
+- **Recorre el video sobre la onda:** pasa el mouse sobre la onda y arriba ves el cuadro de ese momento, con una rayita y el tiempo. Al quitar el mouse regresa a donde ibas; con clic se queda ahí.
+- **Arrastra sobre la regla** (la franja con los números, abajo de la onda) para recorrer el video sin marcar ningún tramo.
+- Al mover los bordes blancos de un tramo, ves el cuadro exacto donde va a quedar el corte.
+- Funciona en la onda del original (paso 1), en la de cada fragmento (paso 2) y en la de la edición final (paso 4, que muestra lo editado).
+- Si lo editado no se pudo armar, el visor te dice por qué y trae un botón «🔄 Armarlo».
+
 ## 6.7.1 — Botones que hablan de video cuando editas video
 - En ✂ Editar, si la edición es de video los botones dicen **«▶ Ver todo el video»**, **«▶ Ver fragmento»**, **«🎬 Ver edición final»** y **«🔄 Armar y ver la unión de los fragmentos»**. En audio siguen diciendo «Escuchar».
 - En el ajuste fino de un fragmento de video, «🎧 Oír el fragmento con sus sonidos» deja claro que ese botón es para oír cómo quedan los sonidos.
