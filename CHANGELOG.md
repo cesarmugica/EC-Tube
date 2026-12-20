@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 6.4.0 — 🎞 Crear IO-Short y el menú en dos renglones
+- El menú de arriba ahora va en dos renglones: **⬇ Descargar · ✂ Editar · 🎞 Crear IO-Short · 💬 Subtítulos**, y **🎤 Karaoke · 🎸 Band-X · 🎵 Reproductor**.
+- **⬇ Descargar** y **✂ Editar** ahora son pestañas separadas. En Editar están la edición (audio, video, o video con su audio) y 📁 Tus archivos. Con «✂ Editar» en una descarga terminada te lleva directo ahí. Cada una tiene su propio «🧹 Borrar y comenzar de nuevo».
+- **🎞 Crear IO-Short** (nueva): un intro u outro corto para tus videos de YouTube.
+  - Sube tu logo y elige cómo entra: cae y rebota, aparece poco a poco, viene desde el fondo, viene desde la cámara, entra de lado, gira, brinca, flash de cámara, se descubre, con falla de señal o parpadeando.
+  - Estilos para cada tipo de video: 💅 Chismes, 📰 Revista, 🎞 Documental, 👻 Terror, 📺 Noticias, 🎮 Gamer y ⚪ Sencillo. Cada uno trae su fondo, sus detalles (brillos, flashes, niebla, grano…), su letra y sus colores.
+  - Texto con su propia animación (letra por letra, máquina de escribir, de lado, con falla…) y un texto chico debajo.
+  - Un sonido de tus sonidos o de los de fábrica, con su volumen y cuándo empieza.
+  - De 2 a 15 segundos, en 16:9 (YouTube), 9:16 (Shorts) o cuadrado. Lo ves en la vista previa y con «🎬 Crear video» queda en tu carpeta de videos editados; con «✂ Usarlo en mi edición» lo pones en tu edición.
+
 ## 6.3.0 — 👻 Efectos de ambiente en tus videos
 - En ✂ Edición → 🎬 Animaciones encima → ➕ Agregar animación hay una pestaña nueva, **👻 Efectos de ambiente**: los mismos 8 de EC-Tok, para historias de terror y relatos:
   - 📺 Interferencia · 📡 Estática · 🌀 Distorsión digital · 🌑 Oscuridad (se ve la silueta)

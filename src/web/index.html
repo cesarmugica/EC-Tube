@@ -100,7 +100,25 @@
     footer .credit a { color: var(--accent-strong); font-weight: 700; text-decoration: none; }
     footer .credit a:hover { text-decoration: underline; }
     /* ---------- Pestañas ---------- */
-    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
+    .tabs .tbreak { flex-basis: 100%; height: 0; }  /* 6.4.0: dos renglones */
+    /* 6.4.0 🎞 Crear IO-Short */
+    .io-wrap { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    .io-pv { position: sticky; top: 10px; display: grid; gap: 8px; }
+    .io-scr { width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000; }
+    .io-scr canvas { display: block; width: 100%; height: 100%; }
+    .io-ctl { gap: 10px; align-items: center; margin: 0; } .io-ctl input[type=range] { flex: 1; } .io-time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 64px; }
+    .io-set h3 { margin: 16px 0 8px; font-size: .98rem; } .io-set h3:first-child { margin-top: 0; }
+    .io-styles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .io-styles button { width: 152px; white-space: nowrap; } .io-styles button.on { border-color: var(--accent); color: var(--text); background: var(--surface-3); }
+    .io-logo { width: 84px; height: 56px; border-radius: 10px; border: 1px dashed var(--border); display: grid; place-items: center; background: repeating-conic-gradient(#2a2d35 0 25%, #1f2128 0 50%) 0 0 / 14px 14px; color: var(--muted); font-size: .8rem; }
+    .io-logo img { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+    .io-logo { overflow: hidden; flex: none; }
+    .io-in { width: 100%; margin-bottom: 8px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); padding: 9px 12px; font: inherit; }
+    .io-pct { display: inline-block; width: 44px; text-align: right; color: var(--muted); }
+    .io-snd { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 980px) { .io-wrap { grid-template-columns: 1fr; } .io-pv { position: static; } }
+
     .tabs button { background: none; color: var(--muted); border-radius: 10px 10px 0 0; padding: 10px 16px; border-bottom: 3px solid transparent; }
     .tabs button:hover:not(:disabled) { background: var(--surface); color: var(--text); }
     .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
@@ -484,8 +502,11 @@
     <div class="update" id="updateBox" hidden><span id="updateText"></span><button type="button" id="updateButton">⬆ Actualizar</button></div>
     <div class="update" id="bankBar" hidden><span id="bankBarText"></span><span class="btns"><button type="button" id="bankBarBtn"></button><button type="button" class="secondary" id="bankBarLater">Ahora no</button><button type="button" class="secondary" id="bankBarClose" title="Cerrar" aria-label="Cerrar" hidden>✕</button></span></div>
     <nav class="tabs" role="tablist">
-      <button type="button" class="on" data-tab="download" role="tab">⬇ Descargar / Editar</button>
+      <button type="button" class="on" data-tab="download" role="tab">⬇ Descargar</button>
+      <button type="button" data-tab="edit" role="tab">✂ Editar</button>
+      <button type="button" data-tab="ioshort" role="tab">🎞 Crear IO-Short</button>
       <button type="button" data-tab="subs" role="tab">💬 Subtítulos</button>
+      <span class="tbreak"></span>
       <button type="button" data-tab="karaoke" role="tab">🎤 Karaoke</button>
       <button type="button" data-tab="bandx" role="tab">🎸 Band-X</button>
       <button type="button" data-tab="player" role="tab">🎵 Reproductor</button>
@@ -538,7 +559,10 @@
       <div class="list-head"><h2>Descargas</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" id="clear" type="button">Limpiar terminadas</button></div></div>
       <div id="jobs"><p class="empty">Aquí aparecen tus descargas.</p></div>
     </section>
+    </div>
 
+    <div id="tabEdit" style="display:grid;gap:18px" hidden>
+    <div class="reset-bar"><button class="secondary" type="button" data-reset="edit" title="Quitar lo que hay en esta pestaña y empezar desde cero (tus archivos no se borran)">🧹 Borrar y comenzar de nuevo</button></div>
     <section class="panel" id="edPanel">
       <div class="list-head"><h2>✂ Edición</h2>
         <div class="ed-head">
@@ -668,7 +692,7 @@
       </div>
     </section>
 
-    <div class="reset-bar" style="margin:0"><button class="secondary" type="button" data-reset="download" title="Quitar lo que hay en esta pestaña y empezar desde cero (tus archivos no se borran)">🧹 Borrar y comenzar de nuevo</button></div>
+    <div class="reset-bar" style="margin:0"><button class="secondary" type="button" data-reset="edit" title="Quitar lo que hay en esta pestaña y empezar desde cero (tus archivos no se borran)">🧹 Borrar y comenzar de nuevo</button></div>
     <section class="panel">
       <div class="list-head"><h2>📁 Tus archivos</h2><button class="secondary" id="filesRefresh" type="button">🔄 Volver a leer la carpeta</button></div>
       <div class="lib-head" style="margin-top:12px">
@@ -683,6 +707,60 @@
         <input id="filesSearch" type="search" placeholder="Buscar…" aria-label="Buscar archivo">
       </div>
       <ul class="lib" id="files"></ul>
+    </section>
+    </div>
+
+    <div id="tabIO" style="display:grid;gap:18px" hidden>
+    <div class="reset-bar"><button class="secondary" type="button" data-reset="ioshort" title="Quitar lo que hay en esta pestaña y empezar desde cero (tus archivos no se borran)">🧹 Borrar y comenzar de nuevo</button></div>
+    <section class="panel">
+      <h2>🎞 Crear IO-Short</h2>
+      <p class="ed-help">Un intro u outro corto para tus videos de YouTube: tu logo con animación, un texto y un sonido. Elige un estilo, ajústalo a tu gusto y presiona «🎬 Crear video»: queda en tu carpeta de videos editados, listo para ponerlo al inicio o al final de tu edición.</p>
+      <div class="io-wrap">
+        <div class="io-pv">
+          <div class="io-scr" id="ioScr"><canvas id="ioCanvas" width="960" height="540"></canvas></div>
+          <div class="row io-ctl"><button type="button" class="secondary" id="ioPlay">▶ Ver</button><input type="range" id="ioSeek" min="0" max="1000" value="0" aria-label="Momento"><span id="ioTime" class="io-time">0:00.00</span>
+            <label class="check"><input type="checkbox" id="ioLoop" checked> Repetir</label></div>
+          <div class="go"><button type="button" id="ioCreate">🎬 Crear video</button></div>
+          <div class="bar" id="ioBar" hidden><i style="width:0%"></i></div>
+          <p id="ioMsg" role="status" aria-live="polite"></p>
+          <div class="row" id="ioResult" hidden><button type="button" class="secondary" id="ioReveal">📂 Mostrar en la carpeta</button><button type="button" class="secondary" id="ioToEdit">✂ Usarlo en mi edición</button></div>
+        </div>
+        <div class="io-set">
+          <h3>1. Intro u outro, y su estilo</h3>
+          <div class="seg" role="radiogroup" aria-label="Intro u outro">
+            <label><input type="radio" name="ioMode" value="intro" checked><span>▶ Intro (al inicio)</span></label>
+            <label><input type="radio" name="ioMode" value="outro"><span>⏹ Outro (al final)</span></label>
+          </div>
+          <div class="io-styles" id="ioStyles"></div>
+          <p class="ed-help">Cada estilo trae su letra, sus colores y sus animaciones; después cambias lo que quieras.</p>
+          <h3>2. Tu logo</h3>
+          <div class="row"><div class="io-logo"><img id="ioLogoImg" alt="" hidden><span id="ioLogoNone">Sin logo</span></div>
+            <button type="button" class="secondary" id="ioLogoPick">📁 Subir logo…</button><button type="button" class="secondary" id="ioLogoDel" hidden>🗑 Quitar</button>
+            <input type="file" id="ioLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden></div>
+          <p class="ed-help">Mejor un PNG con fondo transparente.</p>
+          <div class="row"><label class="field">Cómo entra <select id="ioLogoAnim"></select></label>
+            <label class="field">Tamaño <input type="range" id="ioLogoSize" min="15" max="80"> <span id="ioLogoSizePct" class="io-pct"></span></label></div>
+          <h3>3. Texto</h3>
+          <input type="text" id="ioTitle" class="io-in" maxlength="60" placeholder="El nombre de tu canal o del video" spellcheck="true">
+          <input type="text" id="ioSub" class="io-in" maxlength="80" placeholder="Texto chico debajo (opcional)" spellcheck="true">
+          <div class="row"><label class="field">Cómo entra <select id="ioTextAnim"></select></label>
+            <label class="field">Letra <select id="ioFont"></select></label>
+            <label class="field">Color <input type="color" id="ioColor"></label></div>
+          <h3>4. Fondo</h3>
+          <div class="row"><label class="field">Fondo <select id="ioBg"><option value="style">El del estilo</option><option value="solid">Un color</option><option value="gradient">Degradado de dos colores</option></select></label>
+            <input type="color" id="ioBg1" aria-label="Color 1"><input type="color" id="ioBg2" aria-label="Color 2"></div>
+          <div class="row"><label class="check"><input type="checkbox" id="ioDetails"> Detalles del estilo (brillos, niebla, flashes, grano…)</label></div>
+          <h3>5. Sonido</h3>
+          <div class="row"><span id="ioSoundName" class="io-snd">Sin sonido</span>
+            <button type="button" class="secondary" id="ioSoundPick">🔊 Elegir sonido…</button><button type="button" class="secondary" id="ioSoundTest" hidden title="Escuchar">▶</button><button type="button" class="secondary" id="ioSoundDel" hidden title="Quitar">🗑</button></div>
+          <div class="row" id="ioSoundOpts" hidden><label class="field">Empieza en <input class="tm" id="ioSoundAt" value="0:00.00"></label>
+            <label class="field">🔉 <input type="range" id="ioSoundVol" min="0" max="200" step="5"> <span id="ioSoundVolPct" class="io-pct"></span></label></div>
+          <h3>6. Duración y tamaño</h3>
+          <div class="row"><label class="field">Dura <input type="number" id="ioDur" class="io-in" min="2" max="15" step="0.5" style="width:80px;margin:0"> s</label>
+            <label class="field">Formato <select id="ioFormat"><option value="16:9">16:9 · YouTube (1920×1080)</option><option value="9:16">9:16 · Shorts (1080×1920)</option><option value="1:1">1:1 · Cuadrado (1080×1080)</option></select></label></div>
+          <div class="row"><label class="check"><input type="checkbox" id="ioOut"> Que todo se vaya al final (se desvanece a negro)</label></div>
+        </div>
+      </div>
     </section>
     </div>
 
@@ -1238,6 +1316,81 @@
 
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      // 6.4.0 🎞 Crear IO-Short
+      "✂ Editar": "✂ Edit",
+      "🎞 Crear IO-Short": "🎞 Create IO-Short",
+      "Un intro u outro corto para tus videos de YouTube: tu logo con animación, un texto y un sonido. Elige un estilo, ajústalo a tu gusto y presiona «🎬 Crear video»: queda en tu carpeta de videos editados, listo para ponerlo al inicio o al final de tu edición.": "A short intro or outro for your YouTube videos: your animated logo, a text and a sound. Pick a style, adjust it and press “🎬 Create video”: it goes to your edited videos folder, ready to put at the start or end of your edit.",
+      "▶ Ver": "▶ Play",
+      "🎬 Crear video": "🎬 Create video",
+      "📂 Mostrar en la carpeta": "📂 Show in folder",
+      "✂ Usarlo en mi edición": "✂ Use it in my edit",
+      "1. Intro u outro, y su estilo": "1. Intro or outro, and its style",
+      "▶ Intro (al inicio)": "▶ Intro (at the start)",
+      "⏹ Outro (al final)": "⏹ Outro (at the end)",
+      "Cada estilo trae su letra, sus colores y sus animaciones; después cambias lo que quieras.": "Each style brings its font, colors and animations; then change whatever you like.",
+      "2. Tu logo": "2. Your logo",
+      "Sin logo": "No logo",
+      "📁 Subir logo…": "📁 Upload logo…",
+      "🗑 Quitar": "🗑 Remove",
+      "Mejor un PNG con fondo transparente.": "Best a PNG with a transparent background.",
+      "Cómo entra": "How it comes in",
+      "3. Texto": "3. Text",
+      "El nombre de tu canal o del video": "Your channel or video name",
+      "Texto chico debajo (opcional)": "Small text below (optional)",
+      "Color": "Color",
+      "4. Fondo": "4. Background",
+      "El del estilo": "The style's",
+      "Un color": "One color",
+      "Degradado de dos colores": "Two-color gradient",
+      "Detalles del estilo (brillos, niebla, flashes, grano…)": "Style details (sparkles, fog, flashes, grain…)",
+      "5. Sonido": "5. Sound",
+      "Sin sonido": "No sound",
+      "🔊 Elegir sonido…": "🔊 Pick sound…",
+      "6. Duración y tamaño": "6. Duration and size",
+      "16:9 · YouTube (1920×1080)": "16:9 · YouTube (1920×1080)",
+      "9:16 · Shorts (1080×1920)": "9:16 · Shorts (1080×1920)",
+      "1:1 · Cuadrado (1080×1080)": "1:1 · Square (1080×1080)",
+      "Que todo se vaya al final (se desvanece a negro)": "Make everything leave at the end (fade to black)",
+      "Chismes": "Gossip",
+      "Revista": "Magazine",
+      "Documental": "Documentary",
+      "Terror": "Horror",
+      "Noticias": "News",
+      "Gamer": "Gamer",
+      "Sencillo": "Simple",
+      "⬇ Cae desde arriba y rebota": "⬇ Drops from above and bounces",
+      "🌫 Aparece poco a poco": "🌫 Fades in",
+      "🔭 Viene desde el fondo": "🔭 Comes from the back",
+      "📷 Viene desde la cámara": "📷 Comes from the camera",
+      "➡ Entra desde un lado": "➡ Slides in from a side",
+      "🌀 Gira y aparece": "🌀 Spins in",
+      "💥 Brinca (elástico)": "💥 Pops (elastic)",
+      "📸 Flash de cámara": "📸 Camera flash",
+      "🪟 Se descubre de lado a lado": "🪟 Wipes in side to side",
+      "📺 Con falla de señal": "📺 With signal glitch",
+      "💡 Parpadea como foco": "💡 Flickers like a bulb",
+      "⬆ Sube suave": "⬆ Rises smoothly",
+      "⌨ Máquina de escribir": "⌨ Typewriter",
+      "🔤 Letra por letra": "🔤 Letter by letter",
+      "➡ Entra de lado": "➡ Slides in",
+      "🔍 De grande a normal": "🔍 From big to normal",
+      "Sin animación": "No animation",
+      "Pausa": "Pause",
+      "Sube tu logo o escribe un texto": "Upload your logo or type a text",
+      "Primero sube tu logo o escribe un texto.": "First upload your logo or type a text.",
+      "El logo es muy pesado para recordarlo al cerrar EC-Tube; para esta vez sí funciona.": "The logo is too heavy to remember after closing EC-Tube; it works for this time.",
+      "No pude abrir esa imagen. Usa un PNG, JPG, WEBP o SVG.": "I could not open that image. Use a PNG, JPG, WEBP or SVG.",
+      "Dibujando el video… {0} de {1} cuadros": "Drawing the video… {0} of {1} frames",
+      "Uniendo los cuadros con el sonido…": "Joining the frames with the sound…",
+      "✅ Listo: «{0}», en tu carpeta de videos editados.": "✅ Done: “{0}”, in your edited videos folder.",
+      "¡Gracias por ver! Suscríbete": "Thanks for watching! Subscribe",
+      "🔊 Elegir sonido para el IO-Short": "🔊 Pick a sound for the IO-Short",
+      "¿Borrar y comenzar de nuevo en «Crear IO-Short»?\n\nSe quitan el logo, los textos, el sonido elegido y los ajustes, y vuelve al estilo de inicio.\n\nLos IO-Shorts que ya creaste NO se borran, ni tus archivos.": "Clear and start over in “Create IO-Short”?\n\nThe logo, texts, chosen sound and settings are removed, and it goes back to the starting style.\n\nThe IO-Shorts you already created are NOT deleted, nor your files.",
+      "La duración debe ser de 1 a 30 segundos.": "The duration must be 1 to 30 seconds.",
+      "No encontré el sonido elegido. Elígelo otra vez.": "I could not find the chosen sound. Pick it again.",
+      "Esa creación ya no existe. Vuelve a presionar «Crear video».": "That creation no longer exists. Press “Create video” again.",
+      "Un cuadro llegó mal.": "A frame arrived damaged.",
+      "Hay demasiados IO-Shorts con ese nombre.": "There are too many IO-Shorts with that name.",
       // 6.3.0 👻 efectos de ambiente
       "Interferencia": "Interference",
       "Estática": "Static",
@@ -1775,7 +1928,8 @@
       "Sí": "Yes",
       "🧹 Borrar y comenzar de nuevo": "🧹 Clear and start over",
       "Quitar lo que hay en esta pestaña y empezar desde cero (tus archivos no se borran)": "Remove what is in this tab and start from scratch (your files are not deleted)",
-      "¿Borrar y comenzar de nuevo en «Descargar / Editar»?\n\nSe quitan los enlaces escritos, la lista de descargas terminadas y todo lo que hay en ✂ Edición (videos o canciones elegidos, fragmentos, sonidos y animaciones). Lo que no guardaste se pierde.\n\nTus archivos descargados y las ediciones que ya guardaste NO se borran.": "Clear and start over in “Download / Edit”?\n\nThe typed links, the list of finished downloads and everything in ✂ Edit (chosen videos or songs, fragments, sounds and animations) are removed. Anything you did not save is lost.\n\nYour downloaded files and the edits you already saved are NOT deleted.",
+      "¿Borrar y comenzar de nuevo en «Descargar»?\n\nSe quitan los enlaces escritos y la lista de descargas terminadas.\n\nTus archivos descargados NO se borran, y lo que tienes en ✂ Editar se queda igual.": "Clear and start over in “Download”?\n\nThe typed links and the list of finished downloads are removed.\n\nYour downloaded files are NOT deleted, and what you have in ✂ Edit stays as it is.",
+      "¿Borrar y comenzar de nuevo en «Editar»?\n\nSe quita todo lo que hay en ✂ Edición (videos o canciones elegidos, fragmentos, sonidos y animaciones). Lo que no guardaste se pierde.\n\nTus archivos y las ediciones que ya guardaste NO se borran.": "Clear and start over in “Edit”?\n\nEverything in ✂ Edit (chosen videos or songs, fragments, sounds and animations) is removed. Anything you did not save is lost.\n\nYour files and the edits you already saved are NOT deleted.",
       "¿Borrar y comenzar de nuevo en «Subtítulos»?\n\nSe borra el proyecto «{0}»: el video elegido, el texto, los tiempos y el estilo. Lo que no guardaste se pierde.\n\nTus videos, los videos con subtítulos que ya guardaste y sus .srt NO se borran.": "Clear and start over in “Subtitles”?\n\nThe project “{0}” is deleted: the chosen video, the text, the times and the style. Anything you did not save is lost.\n\nYour videos, the subtitled videos you already saved and their .srt files are NOT deleted.",
       "¿Borrar y comenzar de nuevo en «Karaoke»?\n\nSe borra el karaoke «{0}»: la letra, los tiempos, la canción elegida y el fondo. Lo que no guardaste se pierde.\n\nTus canciones y los videos de karaoke que ya creaste NO se borran.": "Clear and start over in “Karaoke”?\n\nThe karaoke “{0}” is deleted: the lyrics, the times, the chosen song and the background. Anything you did not save is lost.\n\nYour songs and the karaoke videos you already made are NOT deleted.",
       "¿Borrar y comenzar de nuevo en el «Reproductor»?\n\nSe detiene la música y se quitan las canciones de la lista «{0}». Tus otras listas y tus archivos de música NO se borran.": "Clear and start over in the “Player”?\n\nThe music stops and the songs are removed from the list “{0}”. Your other lists and your music files are NOT deleted.",
@@ -2542,7 +2696,7 @@
         $('#edListTitle').textContent = t(other ? '🎬 Pista de video (fragmentos en orden)' : 'Fragmentos (en el orden de la edición final)');
       },
       list(tr) { return tr === 'audio' ? this.afrags : this.frags; },
-      async addToken(token) { try { this.add((await api('/api/media-info', {token})).media); } catch (error) { say(error.message); } },
+      async addToken(token) { showTab('edit'); try { this.add((await api('/api/media-info', {token})).media); } catch (error) { say(error.message); } },
       async add(media) {
         media = await compatMedia(media, (text, ok) => this.say(text, ok));
         if (!this.sources.length && media.kind !== this.kind) this.setKind(media.kind);  // la primera fuente decide (luego puedes cambiar)
@@ -3058,7 +3212,7 @@
         try { await this.load(); } catch (error) { $('#fxGrid').textContent = t(error.message); return; }
         this.renderPicker(); $('#fxSearch').focus();
       },
-      close() { $('#fxPicker').hidden = true; this.stop(); },
+      close() { $('#fxPicker').hidden = true; this.stop(); this.pickFor = null; $('#fxTitle').textContent = t('🔊 Agregar sonido'); },
       stop() { this.audio.pause(); this.playing = null; document.querySelectorAll('.fx-item.playing').forEach(x => x.classList.remove('playing')); document.querySelectorAll('[data-fxplay]').forEach(b => b.textContent = '▶'); },
       play(url, from = 0, to = null, key = null, times = 1) {
         if (this.playing === key && key !== null) { this.stop(); return; }
@@ -3091,8 +3245,10 @@
         const b = Edit.blk[uid], f = Edit.fragOf(uid); if (!b || !f || !b.media.readyState) return 0;
         const rel = b.media.currentTime - f.start; return rel > 0 && rel < f.end - f.start ? Math.round(rel * 100) / 100 : 0;
       },
+      pickFor: null,  // 🎞 IO-Short: elegir un sonido (no ponerlo en la edición)
       add(id) {
         const x = this.find(id); if (!x) return;
+        if (this.pickFor) { const cb = this.pickFor; this.close(); cb(x); return; }
         if (!Edit.frags.length) { Edit.say(t('Primero agrega fragmentos a la edición; los sonidos van encima de ellos.')); this.close(); return; }
         const uid = Edit.frags.some(f => f.uid === this.target) ? this.target : Edit.frags[0].uid;
         const at = this.here(uid), secs = +x.seconds || 1, n = Edit.frags.findIndex(f => f.uid === uid) + 1;
@@ -4049,7 +4205,9 @@
     // ---------- Pestañas ----------
     function showTab(name) {
       document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-      $('#tabDownload').hidden = name !== 'download'; $('#tabPlayer').hidden = name !== 'player'; $('#tabBandx').hidden = name !== 'bandx';
+      $('#tabDownload').hidden = name !== 'download'; $('#tabEdit').hidden = name !== 'edit'; $('#tabIO').hidden = name !== 'ioshort';
+      if (window.IO) { if (name === 'ioshort') IO.init(); else IO.leave(); }
+      $('#tabPlayer').hidden = name !== 'player'; $('#tabBandx').hidden = name !== 'bandx';
       if (name === 'bandx') BandX.init(); $('#tabKaraoke').hidden = name !== 'karaoke'; $('#tabSubs').hidden = name !== 'subs';
       if (name === 'subs') Subs.init(); else Subs.leave();
       try { localStorage.setItem('ectube-tab', name); } catch (_) {}
@@ -5958,9 +6116,11 @@
 
     // ---------- 🧹 Borrar y comenzar de nuevo (cada pestaña) ----------
     const RESET = {
-      download: () => t('¿Borrar y comenzar de nuevo en «Descargar / Editar»?\n\nSe quitan los enlaces escritos, la lista de descargas terminadas y todo lo que hay en ✂ Edición (videos o canciones elegidos, fragmentos, sonidos y animaciones). Lo que no guardaste se pierde.\n\nTus archivos descargados y las ediciones que ya guardaste NO se borran.'),
+      download: () => t('¿Borrar y comenzar de nuevo en «Descargar»?\n\nSe quitan los enlaces escritos y la lista de descargas terminadas.\n\nTus archivos descargados NO se borran, y lo que tienes en ✂ Editar se queda igual.'),
+      edit: () => t('¿Borrar y comenzar de nuevo en «Editar»?\n\nSe quita todo lo que hay en ✂ Edición (videos o canciones elegidos, fragmentos, sonidos y animaciones). Lo que no guardaste se pierde.\n\nTus archivos y las ediciones que ya guardaste NO se borran.'),
       subs: () => tf('¿Borrar y comenzar de nuevo en «Subtítulos»?\n\nSe borra el proyecto «{0}»: el video elegido, el texto, los tiempos y el estilo. Lo que no guardaste se pierde.\n\nTus videos, los videos con subtítulos que ya guardaste y sus .srt NO se borran.', Subs.p?.title || t('(sin título)')),
       karaoke: () => tf('¿Borrar y comenzar de nuevo en «Karaoke»?\n\nSe borra el karaoke «{0}»: la letra, los tiempos, la canción elegida y el fondo. Lo que no guardaste se pierde.\n\nTus canciones y los videos de karaoke que ya creaste NO se borran.', Karaoke.proj?.title || t('(sin título)')),
+      ioshort: () => t('¿Borrar y comenzar de nuevo en «Crear IO-Short»?\n\nSe quitan el logo, los textos, el sonido elegido y los ajustes, y vuelve al estilo de inicio.\n\nLos IO-Shorts que ya creaste NO se borran, ni tus archivos.'),
       player: () => tf('¿Borrar y comenzar de nuevo en el «Reproductor»?\n\nSe detiene la música y se quitan las canciones de la lista «{0}». Tus otras listas y tus archivos de música NO se borran.', Player.list()?.name || ''),
     };
     document.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', async () => {
@@ -5969,7 +6129,8 @@
       window.scrollTo({top: 0, behavior: 'smooth'});  // de regreso al inicio de la página
       if (k === 'download') {
         $('#urls').value = ''; if (!$('#editor').hidden) closeEditor();
-        await api('/api/jobs/clear', {}).catch(() => {}); refreshJobs();
+        await api('/api/jobs/clear', {}).catch(() => {}); refreshJobs(); say('');
+      } else if (k === 'edit') {
         Fx.stop(); Edit.sources = []; Edit.frags = []; Edit.afrags = []; Edit.fx = []; Edit.fxOn = -1; Edit.ov = []; Edit.ovOn = -1; Edit.active = -1; Edit.editing = -1; Edit.cut = null; Edit.fpeaks = null; Edit.focus = null;
         Edit.unload(); $('#edPreviewBox').innerHTML = ''; Edit.say(''); Edit.save(); Edit.say(''); Edit.render(); say('');
         document.querySelectorAll('.eb-mix').forEach(x => { x.innerHTML = ''; });
@@ -5983,6 +6144,8 @@
         if (Karaoke.marking) Karaoke.stopMark(); kMedia.pause();
         if (Karaoke.proj && Karaoke.proj.id) await api('/api/karaoke/delete', {id: Karaoke.proj.id}).catch(() => {});
         Karaoke.ready = false; await Karaoke.init(); $('#kNew').click();
+      } else if (k === 'ioshort') {
+        IO.reset();
       } else if (k === 'player') {
         Player.stop(); Player.playing = null; audio.removeAttribute('src');
         const list = Player.list(); if (list) list.items = [];
@@ -6005,5 +6168,6 @@
       if (info && info.engine_updating) { const wait = async () => { const i = await api('/api/info'); showInfo(i); if (i.engine_updating) setTimeout(wait, 2000); }; setTimeout(wait, 2000); }
     })();
   </script>
+  <script src="/ioshort.js"></script>
 </body>
 </html>

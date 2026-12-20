@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.3.0"
+APP_VERSION = "6.4.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -1167,6 +1167,24 @@ def _run_quiet(args: list[str]) -> subprocess.CompletedProcess:
 
 
 VOICE = Voice(HOME, FFMPEG, _run_quiet, probe)
+
+
+def _io_out_folder() -> Path:
+    folder = Path(CONFIG["video_edited_folder"])
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _io_unique(folder: Path, stem: str, ext: str) -> Path:
+    for n in range(1, 1000):
+        candidate = folder / f"{stem}{'' if n == 1 else f' ({n})'}{ext}"
+        if not candidate.exists():
+            return candidate
+    raise RuntimeError("Hay demasiados IO-Shorts con ese nombre.")
+
+
+from ectube_ioshort import IOShorts  # noqa: E402  (6.4.0 🎞 Crear IO-Short)
+IOSHORT = IOShorts(EDIT_TMP, FFMPEG, _no_window_flags(), lambda i: effect_path(i), _io_out_folder, _io_unique)
 
 
 def voice_save(take: str, fx: object, name: str) -> dict:
@@ -2956,10 +2974,10 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(origin)
         return (parts.hostname or "").lower() in LOCAL_HOSTS and parts.port == self.port
 
-    def _same_origin_upload(self) -> bool:
+    def _same_origin_upload(self, kind: str = "voice") -> bool:
         """La grabación llega como audio (no JSON). Un encabezado propio obliga al navegador a pedir permiso
         antes de mandarla desde otro sitio, igual que el JSON en las demás solicitudes."""
-        if self.headers.get("X-EC-Tube") != "voice":
+        if self.headers.get("X-EC-Tube") != kind:
             return False
         origin = self.headers.get("Origin")
         if not origin:
@@ -3139,7 +3157,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(fx)
             else:
                 self.send_error(404)
-        elif path.startswith("/img/") or path in ("/app.js", "/style.css", "/favicon.ico", "/fx.js"):
+        elif path.startswith("/img/") or path in ("/app.js", "/style.css", "/favicon.ico", "/fx.js", "/ioshort.js"):
             target = (WEB_ROOT / path.lstrip("/")).resolve()
             if WEB_ROOT.resolve() in target.parents and target.is_file():
                 self.send_file(target)
@@ -3155,6 +3173,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._voice_upload()
             else:
                 self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
+            return
+        if urlsplit(self.path).path == "/api/ioshort/frame":  # 🎞 un cuadro del IO-Short (JPG)
+            if not (self._local_request() and self._same_origin_upload("ioshort")):
+                self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
+                return
+            q = parse_qs(urlsplit(self.path).query)
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                if not 0 < length <= 8 * 1024 * 1024:
+                    raise ValueError("Un cuadro llegó mal.")
+                IOSHORT.frame(q.get("id", [""])[0], int(q.get("n", ["-1"])[0]), self.rfile.read(length))
+                self.send_json({"ok": True})
+            except ValueError as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
             return
         if not self._local_request() or not self._same_origin_post():
             self.send_json({"ok": False, "error": "Solicitud rechazada."}, 403)
@@ -3542,6 +3574,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True, "file": target.name, "token": MEDIA.token_for(target)})
             except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
                 self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/ioshort/begin":
+            try:
+                self.send_json({"ok": True, **IOSHORT.begin(data)})
+            except (ValueError, OSError) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/ioshort/end":
+            try:
+                out = IOSHORT.end(str(data.get("id") or ""))
+                self.send_json({"ok": True, "media": media_info(out)})
+            except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/ioshort/cancel":
+            IOSHORT.cancel(str(data.get("id") or ""))
+            self.send_json({"ok": True})
+        elif path == "/api/ioshort/reveal":
+            entry = MEDIA.path(str(data.get("token") or ""))
+            if entry and entry.exists():
+                open_in_explorer(entry, select=True)
+            else:
+                open_in_explorer(_io_out_folder())
+            self.send_json({"ok": True})
         elif path == "/api/bandx/reveal":
             folder = _bandx_dir(str(data.get("project") or ""))
             target = folder if folder else bandx_folder()
