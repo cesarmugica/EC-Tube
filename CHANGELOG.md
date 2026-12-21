@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.9.3 — ▶ del mezclador de Band-X sin atorarse
+- Arreglado: en 🎸 Band-X, después de detener o regresar la canción, a veces ▶ ya no reproducía (el botón se quedaba en ▶ y otro clic lo atoraba más). Pasaba cuando alguna pista tardaba en cargar ese punto.
+- Ahora ▶ cambia a ⏸ en cuanto le das clic. Si alguna pista todavía está cargando, todas esperan juntas («⏳ Cargando las pistas…») y arrancan a la vez.
+- Si a media canción una pista se retrasa, las demás la esperan: ya no se desfasan entre sí.
+
 ## 6.9.2 — Acordes que no brincan con el bajeo
 - 🎼 Acordes: en ritmos como el vals ranchero (1 2 3: bajeo y rasgueo), el bajo alterna la raíz y la quinta (Do – Sol – Do) y el acorde sigue siendo C. Antes, cuando el bajo caía en Sol, el acorde se cambiaba (por ejemplo a Em o G). Ahora el bajo cuenta para todas las notas del acorde y se escucha por compás, no golpe por golpe.
 - «Básico» ahora es lo mismo que «Con séptimas», solo simplificado (G7 → G, Am7 → Am, Cmaj7 → C). Antes un G7 podía salir como Dm.

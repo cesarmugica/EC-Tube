@@ -1461,6 +1461,7 @@
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
       // 6.9.0 acordes
+      "⏳ Cargando las pistas…": "⏳ Loading the tracks…",
       "4 · Acordes": "4 · Chords",
       "Qué tan detallado": "How detailed",
       "Básico (C, Am, G…)": "Basic (C, Am, G…)",
@@ -5492,7 +5493,7 @@
 
     const BandX = {
       ready: false, where: 'downloads', loaded: {}, chosen: null, job: null, timer: null,
-      project: null, tracks: [], ctx: null, playing: false, raf: 0,
+      project: null, tracks: [], ctx: null, playing: false, held: false, raf: 0,
       async init() {
         if (!this.ready) {
           this.ready = true; await this.loadProjects();
@@ -5607,30 +5608,55 @@
         this.tracks.forEach((tr, i) => { const row = $(`#bxMixer [data-t="${i}"]`); row.querySelector('[data-act=mute]').classList.toggle('on', tr.mute); row.querySelector('[data-act=solo]').classList.toggle('on', tr.solo); });
         $('#bxPlay').textContent = this.playing ? '⏸' : '▶';
       },
+      // 6.9.3: ▶ responde al instante; si alguna pista todavía no tiene el audio de ese punto (al regresar o adelantar
+      // en un FLAC grande), TODAS esperan juntas y arrancan a la vez. Antes ▶ se quedaba esperando sin avisar, y
+      // otro clic volvía a mover las pistas y se atoraba más.
       async play() {
         if (!this.tracks.length) return;
         if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {});
         if (!audio.paused) audio.pause();  // que no suene encima del reproductor
         const at = this.tracks[0].el.currentTime;
-        this.tracks.forEach(tr => { tr.el.currentTime = at; });
-        await Promise.all(this.tracks.map(tr => tr.el.play().catch(() => {})));
-        this.playing = true; this.renderBtns(); this.tick();
+        this.tracks.forEach(tr => { if (Math.abs(tr.el.currentTime - at) > 0.02) tr.el.currentTime = at; });
+        this.playing = true; this.held = true; this.renderBtns(); this.tick();
       },
-      pause() { this.tracks.forEach(tr => tr.el.pause()); this.playing = false; if (this.tracks.length) this.renderBtns(); },
+      pause() { this.tracks.forEach(tr => tr.el.pause()); this.playing = false; this.held = false; this.loading(false); if (this.tracks.length) this.renderBtns(); },
       stop() { this.pause(); this.seek(0); },
       seek(sec) { this.tracks.forEach(tr => { tr.el.currentTime = sec; }); $('#bxSeek').value = sec; $('#bxCur').textContent = hms(sec) || '0:00'; Chords.at(sec); },
+      loading(on) {
+        const el = $('#bxMixStatus');
+        if (on && !el.dataset.wait) { el.dataset.wait = '1'; el.textContent = t('⏳ Cargando las pistas…'); }
+        else if (!on && el.dataset.wait) { delete el.dataset.wait; el.textContent = ''; }
+      },
+      sync() {  // con ▶ puesto: todas listas → suenan juntas; alguna sin datos → todas esperan
+        const els = this.tracks.map(tr => tr.el), lead = els[0];
+        const ready = els.every(el => el.readyState >= 3 && !el.seeking);
+        if (!ready) {
+          if (!this.held) { this.held = true; els.forEach(el => el.pause()); }
+          this.loading(true); return;
+        }
+        if (this.held) {
+          this.held = false; this.loading(false);
+          const at = lead.currentTime;
+          let moved = false;
+          els.forEach((el, i) => { if (i && Math.abs(el.currentTime - at) > 0.03) { el.currentTime = at; moved = true; } });
+          if (moved) { this.held = true; return; }
+          els.forEach(el => el.play().catch(() => {}));
+          return;
+        }
+        els.forEach((el, i) => { if (i && !el.paused && Math.abs(el.currentTime - lead.currentTime) > 0.08) { this.held = true; els.forEach(x => x.pause()); } });  // se desfasó: se emparejan sin perder el punto
+      },
       tick() {
         cancelAnimationFrame(this.raf);
         const buf = new Uint8Array(256);
         const loop = () => {
           if (!this.tracks.length) return;
           const lead = this.tracks[0].el;
+          if (this.playing) this.sync();
           if (!bxSeeking) { $('#bxSeek').value = lead.currentTime; $('#bxCur').textContent = hms(lead.currentTime) || '0:00'; }
           Chords.at(lead.currentTime);
           this.tracks.forEach((tr, i) => {
-            if (this.playing && i && Math.abs(tr.el.currentTime - lead.currentTime) > 0.06) tr.el.currentTime = lead.currentTime;  // que no se desfasen
             let peak = 0;
-            if (tr.an && this.playing) { tr.an.getByteTimeDomainData(buf); for (const b of buf) peak = Math.max(peak, Math.abs(b - 128)); }
+            if (tr.an && this.playing && !this.held) { tr.an.getByteTimeDomainData(buf); for (const b of buf) peak = Math.max(peak, Math.abs(b - 128)); }
             const meter = $(`#bxMixer [data-t="${i}"] .meter i`); if (meter) meter.style.width = Math.min(100, peak / 128 * 140) + '%';
           });
           if (this.playing) this.raf = requestAnimationFrame(loop);
