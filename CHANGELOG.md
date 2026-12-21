@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 6.8.1 — «Sin audio» también al oír un fragmento
+- Si el video final va con «🔇 Sin audio» (o con «🎵 Otra pista de audio»), el botón «🎧 Oír el fragmento con sus sonidos» del paso ② ya no trae el audio del video (por ejemplo, la lluvia): solo suenan los sonidos y efectos que le pusiste, igual que en el video final.
+- Subtítulos: si el servidor del modelo de voz contesta «demasiadas solicitudes» o la descarga se corta, EC-Tube espera y vuelve a intentar solo.
+
 ## 6.8.0 — Controles generales y recorrer el video sobre la onda
 - **▶ ⏸ ⏹ generales** en la barra del visor (siempre arriba, en todos los pasos y también en audio): reproducen lo que estás viendo, sea el original, el fragmento que ajustas o lo editado, con su tiempo. ⏹ detiene y regresa al inicio de ese tramo. La **barra espaciadora** hace ▶ / ⏸.
 - **Recorre el video sobre la onda:** pasa el mouse sobre la onda y arriba ves el cuadro de ese momento, con una rayita y el tiempo. Al quitar el mouse regresa a donde ibas; con clic se queda ahí.

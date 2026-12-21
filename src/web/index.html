@@ -3230,9 +3230,11 @@
         acc = preLen + dur; post.forEach(f => { one(f, acc, true); acc += L(f); });
         btn.disabled = true; box.innerHTML = `<p class="ed-help">${t('Armando la mezcla de este fragmento…')}</p>`;
         try {
-          const job = await api('/api/edit', {kind: 'audio', preview: true, slot: 'bloque', mode: 'original', smooth: $('#edSmooth').checked,
+          // 6.8.1: si el video final va «🔇 Sin audio» (u «otra pista»), aquí tampoco suena el audio del video: solo sus sonidos
+          const mute = this.kind === 'video' && this.trackOf(b.uid) === 'main' && this.vaudio !== 'own';
+          const job = await api('/api/edit', {kind: mute ? 'video' : 'audio', preview: true, slot: 'bloque', mode: 'original', smooth: $('#edSmooth').checked,
             fragments: [{token: F.token, start: F.start, end: F.end, mode: this.modeShown(this.trackOf(b.uid)) ? (F.mode || 'original') : 'original', pos: r(preLen)}],
-            audio_mode: 'own', audio_fragments: [], effects, overlays: []});
+            audio_mode: mute ? 'none' : 'own', audio_fragments: [], effects, overlays: []});
           for (;;) {
             await new Promise(ok => setTimeout(ok, 500));
             const st = await api('/api/edit/' + job.id);
