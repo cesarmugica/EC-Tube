@@ -264,6 +264,7 @@ class Demucs6:
                 session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"], sess_options=options)
         self.session = session
         self.providers = list(getattr(session, "get_providers", lambda: [])())
+        self.fell_back = False
         self.inputs = [i.name for i in session.get_inputs()]
         n = np.arange(D_NFFT)
         self.window = (0.5 - 0.5 * np.cos(2 * np.pi * n / D_NFFT)).astype(np.float32)
@@ -307,6 +308,27 @@ class Demucs6:
         return self._istft(z, le)[..., pad:pad + length]
 
     def _segment(self, chunk: np.ndarray) -> np.ndarray:
+        """Una pasada de la red, revisada: las 6 pistas sumadas deben dar la canción (con el procesador sobra ~8 %).
+        En algunas tarjetas (p. ej. RTX 4050 con DirectML) Demucs devuelve un pitido constante sin dar ningún error:
+        si la suma no cuadra, ese tramo se repite con el procesador y la separación sigue ahí."""
+        res = self._segment_once(chunk)
+        if not self.looks_right(chunk, res) and "DmlExecutionProvider" in self.providers:
+            LOG("Band-X: la tarjeta de video devolvió pistas dañadas (pitido); sigo con el procesador.")
+            self.session = cpu_session(self.model_path)
+            self.providers = ["CPUExecutionProvider"]
+            self.fell_back = True
+            res = self._segment_once(chunk)
+        return res
+
+    @staticmethod
+    def looks_right(chunk: np.ndarray, res: np.ndarray) -> bool:
+        if not np.isfinite(res).all():
+            return False
+        mix_rms = float(np.sqrt(np.mean(chunk.astype(np.float64) ** 2)))
+        err_rms = float(np.sqrt(np.mean((res.sum(0).astype(np.float64) - chunk) ** 2)))
+        return err_rms <= max(0.5 * mix_rms, 0.03)
+
+    def _segment_once(self, chunk: np.ndarray) -> np.ndarray:
         """Una pasada de la red: (2, D_SEGMENT) → (6, 2, D_SEGMENT)."""
         z = self._spec(chunk)                                                  # (2, 2048, T)
         mag = np.stack([z.real, z.imag], 1).reshape(1, 4, *z.shape[1:]).astype(np.float32)

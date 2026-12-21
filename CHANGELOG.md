@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 6.9.1 — Band-X sin pitido
+- Arreglado: en algunas tarjetas de video (por ejemplo una NVIDIA RTX 4050), al separar en pistas la batería, el bajo, la guitarra, el piano y los otros salían con un **pitido constante** en lugar de la música (la voz sí salía bien). Pasaba desde la 6.2.0, cuando «⚙ Automático» empezó a escoger la tarjeta dedicada.
+- Ahora EC-Tube revisa cada pedazo de la separación: las pistas juntas deben sonar como la canción. Si la tarjeta las devuelve dañadas, ese pedazo se repite con el procesador y la separación sigue ahí, sin que tengas que hacer nada (tarda unos minutos más).
+- Las separaciones que ya salieron con pitido no se arreglan solas: vuelve a separar esa canción. La anterior se queda en su carpeta; bórrala tú si ya no la quieres.
+
 ## 6.9.0 — 🎼 Acordes en Band-X
 - Al abrir una separación en **🎸 Band-X** aparece el nuevo panel **4 · Acordes**: EC-Tube saca la armonía de la canción, como Moises, usando las pistas de guitarra, piano, bajo y lo demás (sin voz ni batería). Tarda unos segundos y se guarda: la siguiente vez sale al instante.
 - Mientras suena el mezclador ves el acorde de **Ahora** en grande, el que **Sigue** (y en cuántos segundos), y una franja con todos los acordes que corre con la canción. Clic en cualquier acorde para ir a ese momento.
