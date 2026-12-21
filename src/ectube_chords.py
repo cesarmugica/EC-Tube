@@ -18,7 +18,7 @@ import numpy as np
 SR = 11025
 NFFT = 4096
 HOP = 1024
-VERSION = 3
+VERSION = 4
 QUALS = {  # intervalos sobre la raíz y su peso
     "": ((0, 1.0), (4, 0.85), (7, 0.8)),
     "m": ((0, 1.0), (3, 0.85), (7, 0.8)),
@@ -204,17 +204,35 @@ def analyze(tracks: dict[str, Path], ffmpeg: str, flags: int = 0, progress=lambd
     times = np.arange(len(CH)) * HOP / SR
     result = {"v": VERSION, "duration": round(dur, 2)}
     csum = CH[~quiet].sum(axis=0) if (~quiet).any() else CH.sum(axis=0)
-    for label, quals, extra in (("basic", ["", "m"], 0.0), ("sevenths", ["", "m", "7", "m7", "maj7"], 0.035)):
-        names, T = _templates(quals)
-        score = normH @ T.T
-        roots = np.array([r for r, _ in names])
-        score = score + 0.18 * normB[:, roots]  # el bajo en la raíz: más seguro
-        if extra:  # las séptimas tienen que ganar con claridad (si no, se queda la tríada)
-            score[:, 24:] -= extra
-        nscore = np.where(quiet, 2.0, 0.35)[:, None]
-        E = np.hstack([score, nscore]) * 10
-        path = _viterbi(E, penalty=9.0)
-        result[label] = _segments(path, names, len(names), times, dur)
+    # el bajo, promediado ~1.5 s (un compás de vals): en «1 2 3» el bajeo alterna raíz y quinta (Do–Sol–Do)
+    # y el acorde sigue siendo C. Por eso el bajo vota por todas las notas del acorde, no solo por la raíz.
+    CBl = _smooth(CB, max(1, int(1.5 * SR / HOP)))
+    normBl = CBl / np.maximum(CBl.sum(axis=1, keepdims=True), 1e-6)
+    quals = ["", "m", "7", "m7", "maj7"]
+    names, T = _templates(quals)
+    BT = np.full((len(names), 12), -0.35, np.float32)
+    for n, (r, q) in enumerate(names):
+        third = 3 if q.startswith("m") and not q.startswith("maj") else 4
+        BT[n, r] = 1.0
+        BT[n, (r + 7) % 12] = 0.75
+        BT[n, (r + third) % 12] = 0.5
+        if q:
+            BT[n, (r + (11 if q == "maj7" else 10)) % 12] = 0.35
+    score = normH @ T.T + 0.22 * (normBl @ BT.T)
+    score[:, 24:] -= 0.055  # las séptimas tienen que ganar con claridad (si no, se queda la tríada)
+    nscore = np.where(quiet, 2.0, 0.35)[:, None]
+    path = _viterbi(np.hstack([score, nscore]) * 10, penalty=11.0)
+    result["sevenths"] = _segments(path, names, len(names), times, dur)
+    # «Básico» = lo mismo, simplificado (G7 → G, Am7 → Am, Cmaj7 → C), y los iguales seguidos se juntan
+    basic = []
+    for t0, t1, root, q in result["sevenths"]:
+        q = "" if root is None else ("m" if q in ("m", "m7") else "")
+        q = "N" if root is None else q
+        if basic and basic[-1][2] == root and basic[-1][3] == q:
+            basic[-1][1] = t1
+        else:
+            basic.append([t0, t1, root, q])
+    result["basic"] = basic
     key = _key_from_chords(result["basic"], csum) if any(s[2] is not None for s in result["basic"]) else _key(csum)
     result["key"] = [int(key[0]), key[1]]
     progress(1.0)

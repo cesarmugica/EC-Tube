@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 6.9.2 — Acordes que no brincan con el bajeo
+- 🎼 Acordes: en ritmos como el vals ranchero (1 2 3: bajeo y rasgueo), el bajo alterna la raíz y la quinta (Do – Sol – Do) y el acorde sigue siendo C. Antes, cuando el bajo caía en Sol, el acorde se cambiaba (por ejemplo a Em o G). Ahora el bajo cuenta para todas las notas del acorde y se escucha por compás, no golpe por golpe.
+- «Básico» ahora es lo mismo que «Con séptimas», solo simplificado (G7 → G, Am7 → Am, Cmaj7 → C). Antes un G7 podía salir como Dm.
+- Cambia menos de acorde por adornos cortos.
+- Los acordes que ya habías sacado se vuelven a calcular solos al abrir la separación.
+
 ## 6.9.1 — Band-X sin pitido
 - Arreglado: en algunas tarjetas de video (por ejemplo una NVIDIA RTX 4050), al separar en pistas la batería, el bajo, la guitarra, el piano y los otros salían con un **pitido constante** en lugar de la música (la voz sí salía bien). Pasaba desde la 6.2.0, cuando «⚙ Automático» empezó a escoger la tarjeta dedicada.
 - Ahora EC-Tube revisa cada pedazo de la separación: las pistas juntas deben sonar como la canción. Si la tarjeta las devuelve dañadas, ese pedazo se repite con el procesador y la separación sigue ahí, sin que tengas que hacer nada (tarda unos minutos más).
