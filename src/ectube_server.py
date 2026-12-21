@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-APP_VERSION = "6.8.1"
+APP_VERSION = "6.9.0"
 
 try:  # lo genera windows/build.ps1
     from ectube_build import BUILD_DATE  # type: ignore[import-not-found]
@@ -998,6 +998,42 @@ class BandXJob:
 
 
 BANDX_JOBS: dict[str, BandXJob] = {}
+
+
+CHORDS_LOCK = threading.Lock()
+
+
+def bandx_chords(project: str) -> dict:
+    """6.9.0 🎼 Los acordes de una separación (se guardan en acordes.json: la 2a vez sale al instante)."""
+    import ectube_chords
+    folder = _bandx_dir(project)
+    info = folder and _bandx_project(folder)
+    if not info:
+        raise RuntimeError("Esa separación ya no está en su carpeta.")
+    with CHORDS_LOCK:
+        data = ectube_chords.cached(folder)
+        if data:
+            return data
+        if not FFMPEG:
+            raise RuntimeError("No se encontró FFmpeg.")
+        data = ectube_chords.analyze({t["key"]: folder / t["file"] for t in info["tracks"]}, FFMPEG, _no_window_flags())
+        with contextlib.suppress(OSError):
+            ectube_chords.save(folder, data)
+        return data
+
+
+def bandx_chords_save(project: str, text: str) -> Path:
+    """Guarda la hoja de acordes (.txt) en la carpeta de la separación, sin pisar una anterior."""
+    folder = _bandx_dir(project)
+    if not folder:
+        raise RuntimeError("Esa separación ya no está en su carpeta.")
+    target = folder / "Acordes.txt"
+    n = 2
+    while target.exists():
+        target = folder / f"Acordes ({n}).txt"
+        n += 1
+    target.write_text(str(text)[:400000].replace("\r\n", "\n").replace("\n", "\r\n"), encoding="utf-8-sig")
+    return target
 
 
 def bandx_export(project: str, volumes: dict, mixer: dict | None = None) -> Path:
@@ -3593,6 +3629,17 @@ class Handler(BaseHTTPRequestHandler):
                                       data.get("mixer") if isinstance(data.get("mixer"), dict) else {})
                 self.send_json({"ok": True, "file": target.name, "token": MEDIA.token_for(target)})
             except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/bandx/chords":
+            try:
+                self.send_json({"ok": True, "chords": bandx_chords(str(data.get("project") or ""))})
+            except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                self.send_json({"ok": False, "error": str(exc)}, 400)
+        elif path == "/api/bandx/chords-save":
+            try:
+                target = bandx_chords_save(str(data.get("project") or ""), str(data.get("text") or ""))
+                self.send_json({"ok": True, "file": target.name})
+            except (RuntimeError, OSError) as exc:
                 self.send_json({"ok": False, "error": str(exc)}, 400)
         elif path == "/api/ioshort/begin":
             try:

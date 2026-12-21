@@ -527,6 +527,28 @@
     .bx-transport input { flex: 1; }
     .bx-transport .bx-play { width: 52px; height: 52px; border-radius: 50%; font-size: 1.3rem; padding: 0; }
     .bx-actions { margin-top: 14px; gap: 10px; }
+    /* 6.9.0 🎼 acordes */
+    .cd-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 6px; }
+    .cd-ctl { display: grid; gap: 5px; font-size: .82rem; color: var(--muted); font-weight: 600; }
+    .cd-ctl select { min-width: 0; }
+    .cd-tr { display: flex; align-items: center; gap: 6px; }
+    .cd-tr button { width: 38px; padding: 6px 0; }
+    .cd-tr b { width: 34px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+    .cd-status { flex: 1 1 auto; min-width: 0; margin: 0 12px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cd-strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .cd-box { display: grid; align-content: center; gap: 2px; height: 108px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); overflow: hidden; }
+    .cd-box small { color: var(--muted); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .cd-box b { font-size: 1.7rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cd-box span { color: var(--muted); font-size: .82rem; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .cd-now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+    .cd-now b { font-size: 3rem; }
+    .cd-lane { position: relative; height: 54px; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; cursor: pointer; }
+    .cd-track { position: absolute; top: 0; bottom: 0; left: 0; will-change: transform; }
+    .cd-track button { position: absolute; top: 7px; bottom: 7px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: .95rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .cd-track button.nc { background: transparent; color: var(--muted); font-weight: 500; }
+    .cd-track button.cur { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .cd-cursor { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--warn); pointer-events: none; }
+    @media (max-width: 720px) { .cd-strip { grid-template-columns: 1fr 1fr; } .cd-key { grid-column: span 2; height: 72px; } }
     #devSelect { max-width: 320px; }
     .lib-head input { flex: 1 1 200px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); padding: 8px 10px; font: inherit; }
     .lib { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); max-height: 40vh; overflow: auto; }
@@ -917,6 +939,22 @@
           <button type="button" id="bxExport">💾 Guardar esta mezcla</button>
         </div>
         <p class="bx-status" id="bxMixStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel" id="cdPanel" hidden>
+        <div class="list-head"><h2>4 · Acordes</h2><span class="grow bx-status cd-status" id="cdStatus" role="status" aria-live="polite"></span><button type="button" class="secondary" id="cdSave">💾 Guardar acordes (.txt)</button></div>
+        <div class="cd-controls">
+          <label class="cd-ctl"><span>Qué tan detallado</span><select id="cdMode"><option value="basic">Básico (C, Am, G…)</option><option value="sevenths">Con séptimas (C7, Am7, Cmaj7…)</option></select></label>
+          <div class="cd-ctl"><span>Transportar</span><div class="cd-tr"><button type="button" class="secondary" id="cdDown" title="Medio tono abajo">−</button><b id="cdTr" data-v="0">0</b><button type="button" class="secondary" id="cdUp" title="Medio tono arriba">+</button></div></div>
+          <label class="cd-ctl"><span>Capo</span><select id="cdCapo"></select></label>
+          <label class="cd-ctl"><span>Nombres</span><select id="cdNames"><option value="en">C D E F G A B</option><option value="es">Do Re Mi Fa Sol La Si</option></select></label>
+        </div>
+        <div class="cd-strip">
+          <div class="cd-box cd-now"><small>Ahora</small><b id="cdNow">—</b></div>
+          <div class="cd-box cd-next"><small>Sigue</small><b id="cdNext">—</b><span id="cdIn"></span></div>
+          <div class="cd-box cd-key"><small>Tonalidad</small><b id="cdKey">—</b><span id="cdCapoHint"></span></div>
+        </div>
+        <div class="cd-lane" id="cdLane" title="Clic en un acorde para ir ahí"><div class="cd-track" id="cdTrack"></div><i class="cd-cursor"></i></div>
+        <p class="bx-help">Se sacan de las pistas de guitarra, piano, bajo y lo demás (sin voz ni batería). Los acordes muy adornados salen simplificados (un Cmaj7(9) aparece como Cmaj7 o C). Es una guía para tocar: revísala con tu oído.</p>
       </section>
       <section class="panel">
         <div class="list-head"><h2>🎼 Tus separaciones</h2><button class="secondary" id="bxRevealAll" type="button">📂 Abrir carpeta</button></div>
@@ -1422,6 +1460,39 @@
 
     const TRIM_HELP = 'Arrastra las marcas o reproduce y usa «Inicio aquí» / «Final aquí». El original no se toca: se guarda una copia «(recorte)» en la carpeta de recortes.';
     const EN = {
+      // 6.9.0 acordes
+      "4 · Acordes": "4 · Chords",
+      "Qué tan detallado": "How detailed",
+      "Básico (C, Am, G…)": "Basic (C, Am, G…)",
+      "Con séptimas (C7, Am7, Cmaj7…)": "With sevenths (C7, Am7, Cmaj7…)",
+      "Transportar": "Transpose",
+      "Medio tono abajo": "Half step down",
+      "Medio tono arriba": "Half step up",
+      "Capo": "Capo",
+      "Nombres": "Names",
+      "💾 Guardar acordes (.txt)": "💾 Save chords (.txt)",
+      "Ahora": "Now",
+      "Sigue": "Next",
+      "Tonalidad": "Key",
+      "Clic en un acorde para ir ahí": "Click a chord to jump there",
+      "Se sacan de las pistas de guitarra, piano, bajo y lo demás (sin voz ni batería). Los acordes muy adornados salen simplificados (un Cmaj7(9) aparece como Cmaj7 o C). Es una guía para tocar: revísala con tu oído.": "They come from the guitar, piano, bass and other tracks (no vocals or drums). Fancy chords are simplified (a Cmaj7(9) shows as Cmaj7 or C). It is a guide to play along: check it by ear.",
+      "Traste {0}": "Fret {0}",
+      "Sin capo": "No capo",
+      "Sacando los acordes…": "Finding the chords…",
+      " menor": " minor",
+      " mayor": " major",
+      "Con capo: tócala en {0}": "With capo: play it in {0}",
+      "en {0} s": "in {0} s",
+      "Canción:": "Song:",
+      "Tonalidad:": "Key:",
+      "transportada {0}": "transposed {0}",
+      "Capo:": "Capo:",
+      "Acordes:": "Chords:",
+      "Con séptimas": "With sevenths",
+      "Básico": "Basic",
+      "Tiempo   Acorde": "Time     Chord",
+      "Hecho con EC-Tube 🎸 Band-X. Es una guía: revísala con tu oído.": "Made with EC-Tube 🎸 Band-X. It is a guide: check it by ear.",
+      "✅ Guardados: «{0}» (en la carpeta de esta separación).": "✅ Saved: “{0}” (in this separation’s folder).",
       // 6.7.0 pasos y visor
       "Pasa el mouse sobre la onda para ver ese cuadro arriba · arrastra sobre la regla (los números) para recorrer el video · arrastra sobre la onda para marcar un tramo · clic para ir a ese punto.": "Hover over the waveform to see that frame above · drag over the ruler (the numbers) to scrub the video · drag over the waveform to mark a section · click to go to that point.",
       "Pasa el mouse para ver ese cuadro arriba · arrastra sobre la regla para recorrer · arrastra los bordes blancos para ajustar (ves el cuadro del corte) · rueda = zoom.": "Hover to see that frame above · drag over the ruler to scrub · drag the white edges to adjust (you see the frame of the cut) · wheel = zoom.",
@@ -5311,6 +5382,114 @@
     const BX_ICON = {voice: '🎤', drums: '🥁', bass: '🎻', guitar: '🎸', piano: '🎹', other: '🎶', rest: '🎼'};
     const BX_NAME = {voice: 'Voz', drums: 'Batería', bass: 'Bajo', guitar: 'Guitarra', piano: 'Piano y teclados', other: 'Otros', rest: 'Lo demás', band: 'Instrumentos'};
     const BX_PHASE = {audio: 'Leyendo el audio…', model: 'Bajando el separador de {0} (solo la primera vez)…', separate: 'Separando: {0}…', save: 'Guardando las pistas…'};
+    // 6.9.0 🎼 Acordes de la separación (como Moises): ahora / sigue / tonalidad, franja que corre con la canción
+    const Chords = {
+      data: null, project: null, segs: [], cur: -1, pxs: 34, busy: false, req: 0,
+      LET: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
+      SHARP: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+      FLAT: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'],
+      SOL: {C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si'},
+      prefs() { let p = {}; try { p = JSON.parse(localStorage.getItem('ectube.chords') || '{}') || {}; } catch (_) {} return p; },
+      keep() { try { localStorage.setItem('ectube.chords', JSON.stringify({mode: $('#cdMode').value, names: $('#cdNames').value})); } catch (_) {} },
+      init() {
+        $('#cdCapo').innerHTML = Array.from({length: 10}, (_, i) => `<option value="${i}">${i ? tf('Traste {0}', i) : t('Sin capo')}</option>`).join('');
+        const p = this.prefs();
+        if (p.mode) $('#cdMode').value = p.mode;
+        if (p.names) $('#cdNames').value = p.names;
+      },
+      tr() { return +$('#cdTr').dataset.v || 0; },
+      setTr(v) { $('#cdTr').dataset.v = v; $('#cdTr').textContent = v > 0 ? '+' + v : String(v); this.redo(); },
+      capo() { return +$('#cdCapo').value || 0; },
+      // la tonalidad de lo que tocas (con capo, la de las formas) decide si se escribe con # o con b
+      // tonalidades con b → Db, Gb…; con # → C#, D#, G#, A#…; C / Am → lo de siempre (C#, Eb, F#, Ab, Bb)
+      flats(root, mode) { const major = mode === 'minor' ? (root + 3) % 12 : root; return [5, 10, 3, 8, 1].includes(major) ? 1 : [7, 2, 9, 4, 11, 6].includes(major) ? -1 : 0; },
+      note(pc, flats) {
+        const n = (flats > 0 ? this.FLAT : flats < 0 ? this.SHARP : this.LET)[((pc % 12) + 12) % 12];
+        return $('#cdNames').value === 'es' ? this.SOL[n[0]] + n.slice(1) : n;
+      },
+      name(root, q, flats) { return root === null || q === 'N' ? '—' : this.note(root, flats) + q; },
+      shapeKey() { const k = this.data.key; return [(k[0] + this.tr() - this.capo() + 120) % 12, k[1]]; },
+      async load(project) {
+        this.reset(); this.project = project; $('#cdPanel').hidden = false;
+        const req = ++this.req;
+        $('#cdStatus').textContent = t('Sacando los acordes…');
+        try {
+          const {chords} = await api('/api/bandx/chords', {project: project.id});
+          if (req !== this.req) return;
+          this.data = chords; $('#cdStatus').textContent = '';
+          this.build(); this.at(BandX.tracks.length ? BandX.tracks[0].el.currentTime : 0);
+        } catch (error) { if (req === this.req) $('#cdStatus').textContent = error.message; }
+      },
+      reset() {
+        this.req++; this.data = null; this.segs = []; this.cur = -1;
+        $('#cdTrack').innerHTML = ''; $('#cdNow').textContent = $('#cdNext').textContent = $('#cdKey').textContent = '—';
+        $('#cdIn').textContent = $('#cdCapoHint').textContent = ''; $('#cdStatus').textContent = '';
+      },
+      build() {
+        if (!this.data) return;
+        const [kr, km] = this.shapeKey(), flats = this.flats(kr, km), shift = this.tr() - this.capo();
+        const raw = this.data[$('#cdMode').value] || this.data.basic || [];
+        const segs = [];
+        for (const [t0, t1, root, q] of raw) {  // al transportar puede que dos seguidos queden iguales: se juntan
+          const label = this.name(root === null ? null : root + shift, q, flats);
+          if (segs.length && segs[segs.length - 1].label === label) segs[segs.length - 1].t1 = t1;
+          else segs.push({t0, t1, label});
+        }
+        this.segs = segs; this.cur = -1;
+        $('#cdTrack').style.width = Math.ceil((this.data.duration || 1) * this.pxs) + 'px';
+        $('#cdTrack').innerHTML = segs.map((sg, i) => `<button type="button" data-i="${i}" class="${sg.label === '—' ? 'nc' : ''}" style="left:${(sg.t0 * this.pxs).toFixed(1)}px;width:${Math.max(4, (sg.t1 - sg.t0) * this.pxs - 3).toFixed(1)}px" title="${hms(sg.t0) || '0:00'}">${esc(sg.label)}</button>`).join('');
+        const kn = this.data.key, sk = (kn[0] + this.tr() + 120) % 12, sflats = this.flats(sk, kn[1]);
+        $('#cdKey').textContent = this.note(sk, sflats) + (kn[1] === 'minor' ? t(' menor') : t(' mayor'));
+        $('#cdCapoHint').textContent = this.capo() ? tf('Con capo: tócala en {0}', this.note(kr, flats) + (km === 'minor' ? 'm' : '')) : '';
+      },
+      find(time) {
+        let lo = 0, hi = this.segs.length - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.segs[mid].t0 <= time) lo = mid; else hi = mid - 1; }
+        return lo;
+      },
+      at(time) {
+        if (!this.segs.length) return;
+        const i = this.find(time), lane = $('#cdLane');
+        $('#cdTrack').style.transform = `translateX(${(lane.clientWidth / 2 - time * this.pxs).toFixed(1)}px)`;
+        if (i !== this.cur) {
+          const old = $('#cdTrack .cur'); if (old) old.classList.remove('cur');
+          const btn = $(`#cdTrack [data-i="${i}"]`); if (btn) btn.classList.add('cur');
+          this.cur = i; $('#cdNow').textContent = this.segs[i].label;
+          let j = i + 1; while (j < this.segs.length && this.segs[j].label === '—') j++;
+          $('#cdNext').textContent = j < this.segs.length ? this.segs[j].label : '—';
+        }
+        let j = i + 1; while (j < this.segs.length && this.segs[j].label === '—') j++;
+        $('#cdIn').textContent = j < this.segs.length ? tf('en {0} s', Math.max(0, this.segs[j].t0 - time).toFixed(1)) : '';
+      },
+      text() {
+        const mode = $('#cdMode').value, lines = [];
+        lines.push(`${t('Canción:')} ${this.project ? this.project.name : ''}`);
+        lines.push(`${t('Tonalidad:')} ${$('#cdKey').textContent}` + (this.tr() ? ` (${tf('transportada {0}', (this.tr() > 0 ? '+' : '') + this.tr())})` : ''));
+        if (this.capo()) lines.push(`${t('Capo:')} ${tf('Traste {0}', this.capo())} — ${$('#cdCapoHint').textContent}`);
+        lines.push(`${t('Acordes:')} ${t(mode === 'sevenths' ? 'Con séptimas' : 'Básico')}`, '', t('Tiempo   Acorde'));
+        for (const sg of this.segs) if (sg.label !== '—') lines.push(`${(hms(sg.t0) || '0:00').padStart(6)}   ${sg.label}`);
+        lines.push('', t('Hecho con EC-Tube 🎸 Band-X. Es una guía: revísala con tu oído.'));
+        return lines.join('\n');
+      },
+      async save() {
+        if (!this.segs.length || !this.project) return;
+        const button = $('#cdSave'); button.disabled = true;
+        try { const data = await api('/api/bandx/chords-save', {project: this.project.id, text: this.text()}); $('#cdStatus').textContent = tf('✅ Guardados: «{0}» (en la carpeta de esta separación).', data.file); }
+        catch (error) { $('#cdStatus').textContent = error.message; }
+        finally { button.disabled = false; }
+      },
+      redo() { this.build(); this.at(BandX.tracks.length ? BandX.tracks[0].el.currentTime : 0); },
+    };
+    Chords.init();
+    $('#cdMode').addEventListener('change', () => { Chords.keep(); Chords.redo(); });
+    $('#cdNames').addEventListener('change', () => { Chords.keep(); Chords.redo(); });
+    $('#cdCapo').addEventListener('change', () => Chords.redo());
+    $('#cdUp').addEventListener('click', () => Chords.setTr(Math.min(6, Chords.tr() + 1)));
+    $('#cdDown').addEventListener('click', () => Chords.setTr(Math.max(-6, Chords.tr() - 1)));
+    $('#cdSave').addEventListener('click', () => Chords.save());
+    $('#cdLane').addEventListener('click', event => { const b = event.target.closest('[data-i]'); if (b && BandX.tracks.length) BandX.seek(Chords.segs[+b.dataset.i].t0 + 0.01); });
+    window.addEventListener('resize', () => { if (BandX.tracks.length) Chords.at(BandX.tracks[0].el.currentTime); });
+
     const BandX = {
       ready: false, where: 'downloads', loaded: {}, chosen: null, job: null, timer: null,
       project: null, tracks: [], ctx: null, playing: false, raf: 0,
@@ -5404,12 +5583,12 @@
           <div class="vol"><input type="range" min="0" max="150" step="1" value="${Math.round(tr.vol * 100)}" aria-label="${t('Volumen')} ${t(BX_NAME[tr.key])}"><div class="meter"><i></i></div></div>
           <span class="pct"></span></div>`).join('');
         $('#bxTransport').hidden = $('#bxActions').hidden = false; $('#bxMixStatus').textContent = '';
-        this.apply(); this.renderBtns();
+        this.apply(); this.renderBtns(); Chords.load(project);
       },
       close() {
         this.pause(); cancelAnimationFrame(this.raf);
         for (const tr of this.tracks) { tr.el.pause(); tr.el.removeAttribute('src'); tr.el.load(); try { tr.gain && tr.gain.disconnect(); tr.an && tr.an.disconnect(); } catch (_) {} }
-        this.tracks = []; $('#bxSeek').value = 0; $('#bxCur').textContent = '0:00';
+        this.tracks = []; $('#bxSeek').value = 0; $('#bxCur').textContent = '0:00'; Chords.reset();
       },
       level(tr) {  // volumen que de verdad suena (con silenciar y «solo»)
         const anySolo = this.tracks.some(x => x.solo);
@@ -5439,7 +5618,7 @@
       },
       pause() { this.tracks.forEach(tr => tr.el.pause()); this.playing = false; if (this.tracks.length) this.renderBtns(); },
       stop() { this.pause(); this.seek(0); },
-      seek(sec) { this.tracks.forEach(tr => { tr.el.currentTime = sec; }); $('#bxSeek').value = sec; $('#bxCur').textContent = hms(sec) || '0:00'; },
+      seek(sec) { this.tracks.forEach(tr => { tr.el.currentTime = sec; }); $('#bxSeek').value = sec; $('#bxCur').textContent = hms(sec) || '0:00'; Chords.at(sec); },
       tick() {
         cancelAnimationFrame(this.raf);
         const buf = new Uint8Array(256);
@@ -5447,6 +5626,7 @@
           if (!this.tracks.length) return;
           const lead = this.tracks[0].el;
           if (!bxSeeking) { $('#bxSeek').value = lead.currentTime; $('#bxCur').textContent = hms(lead.currentTime) || '0:00'; }
+          Chords.at(lead.currentTime);
           this.tracks.forEach((tr, i) => {
             if (this.playing && i && Math.abs(tr.el.currentTime - lead.currentTime) > 0.06) tr.el.currentTime = lead.currentTime;  // que no se desfasen
             let peak = 0;

@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 6.9.0 — 🎼 Acordes en Band-X
+- Al abrir una separación en **🎸 Band-X** aparece el nuevo panel **4 · Acordes**: EC-Tube saca la armonía de la canción, como Moises, usando las pistas de guitarra, piano, bajo y lo demás (sin voz ni batería). Tarda unos segundos y se guarda: la siguiente vez sale al instante.
+- Mientras suena el mezclador ves el acorde de **Ahora** en grande, el que **Sigue** (y en cuántos segundos), y una franja con todos los acordes que corre con la canción. Clic en cualquier acorde para ir a ese momento.
+- **Qué tan detallado:** «Básico» (C, Am, G…) o «Con séptimas» (C7, Am7, Cmaj7…). Los acordes muy adornados salen simplificados a lo más cercano: un Cmaj7(9) aparece como Cmaj7 (o C en básico).
+- **Tonalidad** de la canción (por ejemplo «C mayor» o «A menor»).
+- **Transportar** de −6 a +6 medios tonos, y **Capo** del traste 1 al 9: los acordes cambian a las formas que tocas con el capo, y te dice en qué tono tocarla.
+- **Nombres** en C D E F G A B o en Do Re Mi Fa Sol La Si.
+- **💾 Guardar acordes (.txt):** una hoja con el tiempo de cada acorde, la tonalidad, el transporte y el capo, en la carpeta de esa separación (no se borra ni se pisa nada).
+
 ## 6.8.1 — «Sin audio» también al oír un fragmento
 - Si el video final va con «🔇 Sin audio» (o con «🎵 Otra pista de audio»), el botón «🎧 Oír el fragmento con sus sonidos» del paso ② ya no trae el audio del video (por ejemplo, la lluvia): solo suenan los sonidos y efectos que le pusiste, igual que en el video final.
 - Subtítulos: si el servidor del modelo de voz contesta «demasiadas solicitudes» o la descarga se corta, EC-Tube espera y vuelve a intentar solo.
